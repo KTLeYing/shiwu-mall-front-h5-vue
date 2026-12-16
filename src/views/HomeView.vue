@@ -4,14 +4,20 @@ import { Button as VanButton, NavBar as VanNavBar } from 'vant'
 import { getHello, type HelloResponse } from '@/api/hello'
 import { useCounterStore } from '@/stores/counter'
 import { getRequestErrorMessage } from '@/utils/request'
+import type { ApiResponse } from '@/types/api'
 
 const counter = useCounterStore()
 const loading = ref(false)
-const helloResponse = ref<HelloResponse | null>(null)
+const helloResponse = ref<ApiResponse<HelloResponse> | null>(null)
 const errorMessage = ref('')
 
+/**
+ * 发起联调请求，并维护加载、成功和失败状态
+ */
 async function handleTestRequest() {
-  if (loading.value) return
+  if (loading.value) {
+    return
+  }
 
   loading.value = true
   helloResponse.value = null

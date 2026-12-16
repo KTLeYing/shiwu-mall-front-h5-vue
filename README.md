@@ -29,6 +29,7 @@ pnpm.cmd lint          # 检查代码
 pnpm.cmd lint:fix      # 自动修复可修复的问题
 pnpm.cmd format        # 格式化代码
 pnpm.cmd format:check  # 检查格式
+pnpm.cmd test          # 验证统一响应和错误处理
 pnpm.cmd build         # 类型检查并构建到 dist
 pnpm.cmd preview       # 预览构建结果，默认 http://localhost:4174
 ```
@@ -42,6 +43,8 @@ pnpm.cmd preview       # 预览构建结果，默认 http://localhost:4174
 - `src/stores`：Pinia 状态；当前保留一个计数示例。
 - `src/api`：按业务划分的接口函数和响应类型。
 - `src/utils/request.ts`：Axios 实例和请求错误提示转换。
+- `src/types/api.ts`：统一响应和字段错误类型。
+- `src/utils/api-response.ts`：响应结构检查、业务异常 `ApiError`。
 - `src/assets`：公共样式和资源。
 - `vite.config.ts`：开发端口、路径别名等构建配置。
 
@@ -76,13 +79,15 @@ API_PROXY_TARGET=http://127.0.0.1:8080
 
 `src/utils/request.ts` 使用 `axios.create` 配置 `baseURL: '/api'`、10 秒超时和 JSON 响应偏好，并将网络异常、超时、常见 HTTP 错误转换成页面提示。
 
-当前仅处理请求基础能力；登录会话、CSRF、统一业务错误码和响应结构会在对应功能开发时补充。页面请求属于浏览器同源请求，不需要为本次示例额外设置跨域凭据。
+响应拦截器将后端失败响应转换为 `ApiError`，保留模块业务错误码、HTTP 状态、请求编号和字段校验信息。网络异常及非标准代理错误保留原有提示。页面请求属于浏览器同源请求；登录会话和 CSRF 会在登录功能开发时补充。
 
 ### 3. 单独定义接口方法
 
-`src/api/hello.ts` 的 `getHello()` 请求 `/v1/store/hello`，与 `baseURL` 拼成 `/api/v1/store/hello`，返回 `HelloResponse`。
+`src/api/hello.ts` 的 `getHello()` 请求 `/v1/store/hello`，与 `baseURL` 拼成 `/api/v1/store/hello`，返回 `ApiResponse<HelloResponse>`。
 
-接口函数读取 Axios 响应的 `data`，并检查真实数据是否包含非空字符串 `message`，防止后端返回 HTML 或其他结构时页面误报成功。此示例约定直接返回 JSON 对象，不额外套 `data` 或 `code` 包装。
+接口函数先检查统一响应的 `code`、`message`、`data`、`requestId`，再检查业务数据 `data.message`，防止 HTML 或不符合约定的响应被误报成功。注意：Axios 响应的 `response.data` 是整个 JSON，业务消息位于 `response.data.data.message`。
+
+页面目前保留完整响应用于观察协议。日常开发可读取 `result.data` 使用业务数据；若需要特殊业务处理，可以判断 `error instanceof ApiError` 和 `error.code`。通用请求层不硬编码商品、订单等具体模块的错误码。
 
 ### 4. 在页面调用
 
@@ -99,14 +104,14 @@ API_PROXY_TARGET=http://127.0.0.1:8080
 
 `shiwu-mall-backend` 中的 `HelloController` 提供以下真实接口：
 
-| 项目             | 约定                                                         |
-| ---------------- | ------------------------------------------------------------ |
-| 方法与路径       | `GET /api/v1/store/hello`                                    |
-| 查询参数与请求体 | 无                                                           |
-| 成功状态         | HTTP 200                                                     |
-| 响应类型         | `application/json`                                           |
-| 响应内容         | `{"message":"你好，拾物商城后端！"}`，`message` 为非空字符串 |
-| 访问要求         | 建议作为首次联调的公开测试接口，无需登录                     |
+| 项目             | 约定                                                            |
+| ---------------- | --------------------------------------------------------------- |
+| 方法与路径       | `GET /api/v1/store/hello`                                       |
+| 查询参数与请求体 | 无                                                              |
+| 成功状态         | HTTP 200                                                        |
+| 响应类型         | `application/json`                                              |
+| 响应内容         | `{code, message, data: {message}, requestId}`，整数成功码为 `0` |
+| 访问要求         | 建议作为首次联调的公开测试接口，无需登录                        |
 
 联调步骤：
 
@@ -119,3 +124,9 @@ API_PROXY_TARGET=http://127.0.0.1:8080
 后端未启动时开发代理可能返回 HTTP 500 或 502；接口尚未实现时通常返回 HTTP 404；若 Spring Security 拦截则可能返回 HTTP 401、403 或登录页。页面会展示错误，HTTP 200 的错误结构也不会被当作成功。
 
 以后新增接口时，通常在 `src/api` 中新增接口函数和类型，再由页面调用；代理和 Axios 实例无需重复创建。
+
+统一响应的 `code` 为整数，`0` 表示成功，非零表示失败，`-1` 表示服务端异常。公共错误码使用 `10000` 段，测试模块使用 `20000` 段，后续业务模块独立维护自己的数字区间。前端使用 `code === 0` 判断成功，并拒绝字符串、非整数或超出 Java int 范围的响应码。
+
+业务异常只由后端返回模块错误码，默认 HTTP 200；框架错误保留默认 HTTP 状态，其 JSON 使用通用请求错误码 `10001`，校验失败使用 `10000`，服务端异常使用 `-1`。页面业务逻辑只判断 `code`，不维护 HTTP 状态到业务错误码的映射。请求层继续处理网络中断、超时及没有标准 JSON 的 HTTP 错误。
+
+接口失败时，页面展示后端的安全提示、字段错误和请求编号。可用该编号查服务端日志。`pnpm.cmd test` 使用 Vitest 和 Axios 测试适配器验证协议，不依赖正在运行的后端。

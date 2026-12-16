@@ -1,23 +1,31 @@
 import { request } from '@/utils/request'
+import { parseApiResponse } from '@/utils/api-response'
+import type { ApiResponse } from '@/types/api'
 
+/**
+ * 定义 Hello 接口的业务数据
+ */
 export interface HelloResponse {
   message: string
 }
 
-// Matches the backend GET /api/v1/store/hello response: { message: string }.
-export async function getHello(): Promise<HelloResponse> {
-  const { data } = await request.get<unknown>('/v1/store/hello')
+/**
+ * 校验 Hello 业务数据中的问候信息
+ */
+function isHelloResponse(data: unknown): data is HelloResponse {
+  return (
+    typeof data === 'object' &&
+    data !== null &&
+    'message' in data &&
+    typeof data.message === 'string' &&
+    data.message.trim().length > 0
+  )
+}
 
-  // TypeScript types cannot validate a real HTTP response at runtime.
-  if (
-    typeof data !== 'object' ||
-    data === null ||
-    !('message' in data) ||
-    typeof data.message !== 'string' ||
-    !data.message.trim()
-  ) {
-    throw new Error('接口响应格式不符合约定：应返回包含非空 message 字段的 JSON 对象。')
-  }
-
-  return { message: data.message }
+/**
+ * 请求后端 Hello 接口并解析统一响应
+ */
+export async function getHello(): Promise<ApiResponse<HelloResponse>> {
+  const response = await request.get<unknown>('/v1/store/hello')
+  return parseApiResponse(response.data, isHelloResponse, response.status)
 }

@@ -58,7 +58,7 @@ async function handleTestRequest() {
           <p class="success">接口调用成功</p>
           <pre>{{ JSON.stringify(helloResponse, null, 2) }}</pre>
         </template>
-        <p v-else-if="!loading && !errorMessage">尚未发起请求，后端接口待实现。</p>
+        <p v-else-if="!loading && !errorMessage">尚未发起请求，请先启动后端，再点击按钮测试。</p>
       </div>
     </section>
   </main>

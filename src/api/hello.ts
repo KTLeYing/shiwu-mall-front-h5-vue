@@ -4,7 +4,7 @@ export interface HelloResponse {
   message: string
 }
 
-// TODO: The backend should expose GET /api/v1/store/hello and return { message: string }.
+// Matches the backend GET /api/v1/store/hello response: { message: string }.
 export async function getHello(): Promise<HelloResponse> {
   const { data } = await request.get<unknown>('/v1/store/hello')
 

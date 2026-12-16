@@ -1,2 +1,121 @@
 # shiwu-mall-front-h5-vue
+
 拾物商城-前端-H5（Vue生态）
+
+## 技术栈
+
+Vue 3、TypeScript、Vite、Vue Router、Pinia、Vant、Axios，使用 ESLint 和 Prettier 管理代码规范。
+
+## 本地开发
+
+- Node.js：`^22.18.0 || >=24.12.0`，当前开发环境为 `24.14.0`。
+- 包管理器：pnpm `12.29.0`，版本记录在 `package.json` 的 `packageManager` 字段中。
+
+在本目录打开终端：
+
+```powershell
+pnpm.cmd install
+pnpm.cmd dev
+```
+
+开发地址为 <http://localhost:5174>。端口被占用时会报错，不会自动切换端口。
+
+PowerShell 若阻止执行 `pnpm.ps1`，使用上面的 `pnpm.cmd`；在 cmd 中可以使用 `pnpm`。
+
+## 常用命令
+
+```powershell
+pnpm.cmd lint          # 检查代码
+pnpm.cmd lint:fix      # 自动修复可修复的问题
+pnpm.cmd format        # 格式化代码
+pnpm.cmd format:check  # 检查格式
+pnpm.cmd build         # 类型检查并构建到 dist
+pnpm.cmd preview       # 预览构建结果，默认 http://localhost:4174
+```
+
+## 目录说明
+
+- `src/main.ts`：应用入口，注册 Pinia、路由并引入公共样式。
+- `src/App.vue`：根组件，通过 `RouterView` 显示当前页面。
+- `src/router`：路由定义。
+- `src/views`：页面组件。
+- `src/stores`：Pinia 状态；当前保留一个计数示例。
+- `src/api`：按业务划分的接口函数和响应类型。
+- `src/utils/request.ts`：Axios 实例和请求错误提示转换。
+- `src/assets`：公共样式和资源。
+- `vite.config.ts`：开发端口、路径别名等构建配置。
+
+Vant 组件在页面中显式导入，样式在入口统一引入。使用 Chrome 开发者工具的设备模式可以查看移动端布局。
+
+## 第一次接口联调：前端准备
+
+前端请求逻辑已接入；真实 Spring Boot 接口仍为 TODO，尚未完成真实后端联调。页面不会自动发送请求，点击“测试后端接口”后才发起请求。
+
+### 1. 配置开发代理
+
+`.env.development` 中暂定后端地址：
+
+```dotenv
+API_PROXY_TARGET=http://127.0.0.1:8080
+```
+
+如果本机后端端口不同，新建 `.env.development.local` 并填写自己的地址。该文件被 Git 忽略，不影响其他开发者。修改环境文件后需要重新启动 `pnpm.cmd dev`。
+
+`vite.config.ts` 使用 `loadEnv` 读取 `API_PROXY_TARGET`，将 `/api` 请求转发给后端，保留完整的 `/api` 路径。例如：
+
+```text
+浏览器：http://localhost:5174/api/v1/store/hello
+代理到：http://127.0.0.1:8080/api/v1/store/hello
+```
+
+`API_PROXY_TARGET` 由 Vite 的 Node.js 配置使用；它没有 `VITE_` 前缀，不直接暴露给浏览器代码。浏览器始终请求前端所在域名下的 `/api`，由开发代理访问后端。
+
+这是本地开发代理。生产部署时需要由 Nginx 等服务配置 `/api` 转发，构建出的静态文件不会运行 Vite 开发服务。
+
+### 2. 创建统一请求入口
+
+`src/utils/request.ts` 使用 `axios.create` 配置 `baseURL: '/api'`、10 秒超时和 JSON 响应偏好，并将网络异常、超时、常见 HTTP 错误转换成页面提示。
+
+当前仅处理请求基础能力；登录会话、CSRF、统一业务错误码和响应结构会在对应功能开发时补充。页面请求属于浏览器同源请求，不需要为本次示例额外设置跨域凭据。
+
+### 3. 单独定义接口方法
+
+`src/api/hello.ts` 的 `getHello()` 请求 `/v1/store/hello`，与 `baseURL` 拼成 `/api/v1/store/hello`，返回 `HelloResponse`。
+
+接口函数读取 Axios 响应的 `data`，并检查真实数据是否包含非空字符串 `message`，防止后端返回 HTML 或其他结构时页面误报成功。此示例约定直接返回 JSON 对象，不额外套 `data` 或 `code` 包装。
+
+### 4. 在页面调用
+
+`src/views/HomeView.vue` 的 `handleTestRequest()`：
+
+1. 设置加载状态，清空上次结果和错误。
+2. 调用 `getHello()`。
+3. 成功后展示 JSON，失败后展示提示。
+4. 在 `finally` 中恢复按钮状态，允许再次尝试。
+
+按钮在请求期间显示加载状态并禁用，事件处理函数也检查正在请求的状态，防止重复发送。请求结果仅供本页使用，因此保存在组件内的 `ref` 中，无需放入 Pinia。
+
+### 5. 后端 TODO 与实际联调
+
+后端后续需要提供以下接口，当前前端改动没有创建后端实现或正式 Mock 接口：
+
+| 项目             | 约定                                                         |
+| ---------------- | ------------------------------------------------------------ |
+| 方法与路径       | `GET /api/v1/store/hello`                                    |
+| 查询参数与请求体 | 无                                                           |
+| 成功状态         | HTTP 200                                                     |
+| 响应类型         | `application/json`                                           |
+| 响应内容         | `{"message":"你好，拾物商城后端！"}`，`message` 为非空字符串 |
+| 访问要求         | 建议作为首次联调的公开测试接口，无需登录                     |
+
+后端实现后：
+
+1. 启动 Spring Boot，确认实际端口和路径。
+2. 根据端口修改代理目标并重启前端。
+3. 打开 H5 首页和 Chrome 开发者工具的 Network 面板。
+4. 点击“测试后端接口”，检查请求路径、HTTP 状态和 Response。
+5. 对照后端日志确认请求到达，再确认页面显示返回的消息。
+
+后端未启动时开发代理可能返回 HTTP 500 或 502；接口尚未实现时通常返回 HTTP 404；若 Spring Security 拦截则可能返回 HTTP 401、403 或登录页。页面会展示错误，HTTP 200 的错误结构也不会被当作成功。
+
+以后新增接口时，通常在 `src/api` 中新增接口函数和类型，再由页面调用；代理和 Axios 实例无需重复创建。

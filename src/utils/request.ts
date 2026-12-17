@@ -1,32 +1,9 @@
 import axios from 'axios'
-import { ApiError, isApiResponse } from './api-response'
+import { ApiError } from './api-response'
+import { createSessionClient } from './session-client'
 
-export const request = axios.create({
-  baseURL: '/api',
-  timeout: 10_000,
-  headers: {
-    Accept: 'application/json',
-  },
-})
-
-request.interceptors.response.use(
-  (response) => {
-    if (isApiResponse(response.data) && response.data.code !== 0) {
-      throw new ApiError(response.data, response.status)
-    }
-    return response
-  },
-  (error: unknown) => {
-    if (
-      axios.isAxiosError(error) &&
-      isApiResponse(error.response?.data) &&
-      error.response.data.code !== 0
-    ) {
-      return Promise.reject(new ApiError(error.response.data, error.response.status))
-    }
-    return Promise.reject(error)
-  },
-)
+export const session = createSessionClient('/api/h5')
+export const request = session.request
 
 /**
  * 将业务异常和网络异常转换为页面可展示的提示

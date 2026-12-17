@@ -1,4 +1,7 @@
 :root {
+  --van-primary-color: #267564;
+  --van-button-primary-background: #267564;
+  --van-button-primary-border-color: #267564;
   font-family:
     system-ui,
     -apple-system,
@@ -10,6 +13,94 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: #267564;
+  text-decoration: none;
+}
+
+.mobile-page {
+  max-width: 480px;
+  min-height: 100dvh;
+  margin: auto;
+  background: #fcfcf8;
+}
+
+.auth-intro {
+  padding: 46px 28px 30px;
+}
+
+.eyebrow {
+  color: #267564;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+.auth-intro h1 {
+  margin: 15px 0 8px;
+  font-size: 32px;
+  font-weight: 600;
+}
+
+.auth-intro p,
+.member-card p {
+  color: #777b74;
+  font-size: 14px;
+}
+
+.auth-form {
+  margin: 0 16px;
+  overflow: hidden;
+  border: 1px solid #e8ebe3;
+  border-radius: 16px;
+  background: white;
+}
+
+.auth-form .van-field {
+  padding: 18px 16px;
+}
+
+.form-actions {
+  padding: 28px 24px;
+}
+
+.form-error {
+  margin: 16px 24px 0;
+  color: #ad3434;
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.auth-footnote {
+  margin-top: 28px;
+  color: #777b74;
+  text-align: center;
+  font-size: 14px;
+}
+
+.member-card {
+  padding: 38px 24px;
+  text-align: center;
+}
+
+.member-card h1 {
+  margin: 16px 0 4px;
+}
+
+.member-avatar {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 20px;
+  border: 1px solid #bfcfc0;
+  border-radius: 50%;
+  background: #e6eee2;
+  color: #267564;
+  font-size: 28px;
 }
 
 * {

@@ -26,6 +26,6 @@ function isHelloResponse(data: unknown): data is HelloResponse {
  * 请求后端 Hello 接口并解析统一响应
  */
 export async function getHello(): Promise<ApiResponse<HelloResponse>> {
-  const response = await request.get<unknown>('/v1/store/hello')
+  const response = await request.get<unknown>('/test/hello')
   return parseApiResponse(response.data, isHelloResponse, response.status)
 }

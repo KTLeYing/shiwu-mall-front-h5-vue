@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { Button as VanButton, NavBar as VanNavBar } from 'vant'
 import { getHello, type HelloResponse } from '@/api/hello'
-import { useCounterStore } from '@/stores/counter'
+import { useAuthStore } from '@/stores/auth'
 import { getRequestErrorMessage } from '@/utils/request'
 import type { ApiResponse } from '@/types/api'
 
-const counter = useCounterStore()
+const auth = useAuthStore()
 const loading = ref(false)
 const helloResponse = ref<ApiResponse<HelloResponse> | null>(null)
 const errorMessage = ref('')
@@ -35,18 +36,27 @@ async function handleTestRequest() {
 
 <template>
   <main class="home">
-    <VanNavBar title="拾物商城" />
+    <VanNavBar title="拾物商城"
+      ><template #right
+        ><RouterLink to="/profile">{{
+          auth.authenticated ? '我的账号' : '登录'
+        }}</RouterLink></template
+      ></VanNavBar
+    >
     <section class="welcome">
-      <h1>欢迎来到拾物商城</h1>
-      <p>Vue 3 + TypeScript + Vite + Vant</p>
-      <p>基础工程已就绪，点击按钮体验 Pinia 状态更新。</p>
-      <VanButton type="primary" block @click="counter.increment">
-        点击次数：{{ counter.count }}
-      </VanButton>
+      <span class="eyebrow">SHIWU · 与好物相遇</span>
+      <h1>把日常，过成喜欢的样子</h1>
+      <p v-if="auth.user">{{ auth.user.nickname }}，欢迎回来</p>
+      <p v-else>创建你的拾物账号，开启生活好物之旅</p>
+      <RouterLink to="/profile"
+        ><VanButton round type="primary" block>{{
+          auth.authenticated ? '进入个人中心' : '登录 / 注册'
+        }}</VanButton></RouterLink
+      >
     </section>
     <section class="api-test" aria-labelledby="api-test-title">
       <h2 id="api-test-title">第一次接口联调</h2>
-      <p>请求：<code>GET /api/v1/store/hello</code></p>
+      <p>请求：<code>GET /api/h5/test/hello</code></p>
       <p>点击按钮请求后端，返回结果会显示在下方。</p>
       <VanButton
         type="primary"

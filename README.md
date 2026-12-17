@@ -1,132 +1,98 @@
-# shiwu-mall-front-h5-vue
+# 拾物商城 H5
 
-拾物商城-前端-H5（Vue生态）
+Vue 3 + TypeScript + Vite + Vant + Pinia + Vue Router + Axios
 
-## 技术栈
+## 当前功能
 
-Vue 3、TypeScript、Vite、Vue Router、Pinia、Vant、Axios，使用 ESLint 和 Prettier 管理代码规范。
+- 会员注册、登录、个人中心、退出登录
+- 刷新页面后从后端恢复身份，初始化期间显示加载状态
+- 独立 H5 会话、CSRF 校验、登录失效跳转及安全站内返回
+- 首页保留真实 Hello 接口联调入口
+- 统一整数响应码、字段错误与请求编号提示
 
-## 本地开发
+商品、购物车、订单等功能按后续业务模块逐步接入
 
-- Node.js：`^22.18.0 || >=24.12.0`，当前开发环境为 `24.14.0`。
-- 包管理器：pnpm `12.29.0`，版本记录在 `package.json` 的 `packageManager` 字段中。
+## 启动
 
-在本目录打开终端：
+使用 package.json 指定的 Node.js 版本与 pnpm，在本目录执行：
 
 ```powershell
 pnpm.cmd install
 pnpm.cmd dev
 ```
 
-开发地址为 <http://localhost:5174>。端口被占用时会报错，不会自动切换端口。
+默认地址为 [http://localhost:5174](http://localhost:5174)，停止服务按 Ctrl + C
 
-PowerShell 若阻止执行 `pnpm.ps1`，使用上面的 `pnpm.cmd`；在 cmd 中可以使用 `pnpm`。
+后端需按同级 `shiwu-mall-backend/README.md` 配置 MySQL、Redis 和账号初始化，然后启动；前端默认代理到 8080，现有旧版 Hello 后端不具备新的登录接口，需要运行本次实现的后端版本
 
-## 常用命令
+## 页面
 
-```powershell
-pnpm.cmd lint          # 检查代码
-pnpm.cmd lint:fix      # 自动修复可修复的问题
-pnpm.cmd format        # 格式化代码
-pnpm.cmd format:check  # 检查格式
-pnpm.cmd test          # 验证统一响应和错误处理
-pnpm.cmd build         # 类型检查并构建到 dist
-pnpm.cmd preview       # 预览构建结果，默认 http://localhost:4174
-```
+| 路径        | 内容           | 访问条件     |
+| ----------- | -------------- | ------------ |
+| `/`         | 首页与接口联调 | 游客可访问   |
+| `/login`    | 会员登录       | 游客可访问   |
+| `/register` | 会员注册       | 游客可访问   |
+| `/profile`  | 个人中心       | 需要会员登录 |
 
-## 目录说明
+注册成功后进入登录页，不会自动建立登录身份；用户名为 4—32 位字母、数字或 `._-`，提交时规范化为小写；密码为 10—64 个字符且 UTF-8 不超过 72 字节
 
-- `src/main.ts`：应用入口，注册 Pinia、路由并引入公共样式。
-- `src/App.vue`：根组件，通过 `RouterView` 显示当前页面。
-- `src/router`：路由定义。
-- `src/views`：页面组件。
-- `src/stores`：Pinia 状态；当前保留一个计数示例。
-- `src/api`：按业务划分的接口函数和响应类型。
-- `src/utils/request.ts`：Axios 实例和请求错误提示转换。
-- `src/types/api.ts`：统一响应和字段错误类型。
-- `src/utils/api-response.ts`：响应结构检查、业务异常 `ApiError`。
-- `src/assets`：公共样式和资源。
-- `vite.config.ts`：开发端口、路径别名等构建配置。
+## 开发代理
 
-Vant 组件在页面中显式导入，样式在入口统一引入。使用 Chrome 开发者工具的设备模式可以查看移动端布局。
-
-## 第一次接口联调
-
-前端请求逻辑已接入，对应的 Hello 接口位于同级 `shiwu-mall-backend` 工程。页面不会自动发送请求，点击“测试后端接口”后才发起请求。
-
-### 1. 配置开发代理
-
-`.env.development` 中配置后端地址，与 Spring Boot 的默认端口 8080 对应：
+`.env.development` 默认配置：
 
 ```dotenv
 API_PROXY_TARGET=http://127.0.0.1:8080
 ```
 
-如果本机后端端口不同，新建 `.env.development.local` 并填写自己的地址。该文件被 Git 忽略，不影响其他开发者。修改环境文件后需要重新启动 `pnpm.cmd dev`。
+端口不同时，在被 Git 忽略的 `.env.development.local` 中覆盖，修改后重启 Vite；后端地址只供 Vite 使用，不通过 `VITE_` 变量暴露给页面
 
-`vite.config.ts` 使用 `loadEnv` 读取 `API_PROXY_TARGET`，将 `/api` 请求转发给后端，保留完整的 `/api` 路径。例如：
+请求层 `baseURL` 为 `/api/h5`：
 
 ```text
-浏览器：http://localhost:5174/api/v1/store/hello
-代理到：http://127.0.0.1:8080/api/v1/store/hello
+页面请求 /test/hello
+浏览器访问 /api/h5/test/hello
+Vite 原样代理到 http://127.0.0.1:8080/api/h5/test/hello
 ```
 
-`API_PROXY_TARGET` 由 Vite 的 Node.js 配置使用；它没有 `VITE_` 前缀，不直接暴露给浏览器代码。浏览器始终请求前端所在域名下的 `/api`，由开发代理访问后端。
+生产环境由 Nginx 等服务提供静态资源并原样代理 API，Vite 开发代理不会随 dist 发布
 
-这是本地开发代理。生产部署时需要由 Nginx 等服务配置 `/api` 转发，构建出的静态文件不会运行 Vite 开发服务。
+## 登录请求流程
 
-### 2. 创建统一请求入口
+1. 页面初始化通过当前端 `GET /api/h5/auth/csrf` 获取 Token，再请求 `/auth/me` 恢复身份
+2. 浏览器自动携带 HttpOnly 会话 Cookie，前端不读取或保存会话 ID
+3. POST、PUT、PATCH、DELETE 由请求拦截器合并获取 CSRF 并添加服务端指定的请求头
+4. 登录 POST 成功后清除旧身份、刷新 CSRF，再读取当前会员
+5. 401 或业务码 `10002` 清理当前端状态并引导登录；403 或 `10003` 只提示无权限
+6. `10010` 表示 CSRF 失效，清理 Token 后由用户重试，不自动重放写请求
+7. 退出成功后只清理当前 H5 会话，Admin 身份保持独立
 
-`src/utils/request.ts` 使用 `axios.create` 配置 `baseURL: '/api'`、10 秒超时和 JSON 响应偏好，并将网络异常、超时、常见 HTTP 错误转换成页面提示。
+身份版本与 CSRF 版本分别维护，旧会话迟到的 401 不会清掉新登录状态，普通 Token 更新也不会屏蔽真实的会话失效
 
-响应拦截器将后端失败响应转换为 `ApiError`，保留模块业务错误码、HTTP 状态、请求编号和字段校验信息。网络异常及非标准代理错误保留原有提示。页面请求属于浏览器同源请求；登录会话和 CSRF 会在登录功能开发时补充。
+## 代码位置
 
-### 3. 单独定义接口方法
+| 文件或目录                     | 职责                                 |
+| ------------------------------ | ------------------------------------ |
+| `src/utils/session-client.ts`  | 独立 Axios、CSRF、失效通知及请求版本 |
+| `src/utils/request.ts`         | H5 请求实例与安全错误提示            |
+| `src/utils/api-response.ts`    | 数字协议校验、ApiError、字段错误     |
+| `src/utils/auth-navigation.ts` | 返回地址白名单                       |
+| `src/api/auth.ts`              | 注册、登录、当前会员和退出 API       |
+| `src/stores/auth.ts`           | 内存身份、启动恢复与并发去重         |
+| `src/router/index.ts`          | 页面路由、登录守卫与失效跳转         |
+| `src/views`                    | 首页、登录、注册与个人中心           |
+| `src/utils/__tests__`          | 协议、CSRF、身份切换及竞态验证       |
 
-`src/api/hello.ts` 的 `getHello()` 请求 `/v1/store/hello`，与 `baseURL` 拼成 `/api/v1/store/hello`，返回 `ApiResponse<HelloResponse>`。
+`code` 是整数：`0` 成功，非零失败，`-1` 服务端异常；失败提示保留 requestId，可据此查询后端日志
 
-接口函数先检查统一响应的 `code`、`message`、`data`、`requestId`，再检查业务数据 `data.message`，防止 HTML 或不符合约定的响应被误报成功。注意：Axios 响应的 `response.data` 是整个 JSON，业务消息位于 `response.data.data.message`。
+不在 localStorage 保存密码、会话 ID 或完整身份信息，页面使用服务端恢复结果
 
-页面目前保留完整响应用于观察协议。日常开发可读取 `result.data` 使用业务数据；若需要特殊业务处理，可以判断 `error instanceof ApiError` 和 `error.code`。通用请求层不硬编码商品、订单等具体模块的错误码。
+## 检查命令
 
-### 4. 在页面调用
+```powershell
+pnpm.cmd test
+pnpm.cmd lint
+pnpm.cmd build
+pnpm.cmd format:check
+```
 
-`src/views/HomeView.vue` 的 `handleTestRequest()`：
-
-1. 设置加载状态，清空上次结果和错误。
-2. 调用 `getHello()`。
-3. 成功后展示 JSON，失败后展示提示。
-4. 在 `finally` 中恢复按钮状态，允许再次尝试。
-
-按钮在请求期间显示加载状态并禁用，事件处理函数也检查正在请求的状态，防止重复发送。请求结果仅供本页使用，因此保存在组件内的 `ref` 中，无需放入 Pinia。
-
-### 5. 后端接口与实际联调
-
-`shiwu-mall-backend` 中的 `HelloController` 提供以下真实接口：
-
-| 项目             | 约定                                                            |
-| ---------------- | --------------------------------------------------------------- |
-| 方法与路径       | `GET /api/v1/store/hello`                                       |
-| 查询参数与请求体 | 无                                                              |
-| 成功状态         | HTTP 200                                                        |
-| 响应类型         | `application/json`                                              |
-| 响应内容         | `{code, message, data: {message}, requestId}`，整数成功码为 `0` |
-| 访问要求         | 建议作为首次联调的公开测试接口，无需登录                        |
-
-联调步骤：
-
-1. 在 `shiwu-mall-backend` 目录执行 `.\mvnw.cmd spring-boot:run`，启动 Spring Boot（默认端口 8080）。
-2. 根据端口修改代理目标并重启前端。
-3. 打开 H5 首页和 Chrome 开发者工具的 Network 面板。
-4. 点击“测试后端接口”，检查请求路径、HTTP 状态和 Response。
-5. 对照后端日志确认请求到达，再确认页面显示返回的消息。
-
-后端未启动时开发代理可能返回 HTTP 500 或 502；接口尚未实现时通常返回 HTTP 404；若 Spring Security 拦截则可能返回 HTTP 401、403 或登录页。页面会展示错误，HTTP 200 的错误结构也不会被当作成功。
-
-以后新增接口时，通常在 `src/api` 中新增接口函数和类型，再由页面调用；代理和 Axios 实例无需重复创建。
-
-统一响应的 `code` 为整数，`0` 表示成功，非零表示失败，`-1` 表示服务端异常。公共错误码使用 `10000` 段，测试模块使用 `20000` 段，后续业务模块独立维护自己的数字区间。前端使用 `code === 0` 判断成功，并拒绝字符串、非整数或超出 Java int 范围的响应码。
-
-业务异常只由后端返回模块错误码，默认 HTTP 200；框架错误保留默认 HTTP 状态，其 JSON 使用通用请求错误码 `10001`，校验失败使用 `10000`，服务端异常使用 `-1`。页面业务逻辑只判断 `code`，不维护 HTTP 状态到业务错误码的映射。请求层继续处理网络中断、超时及没有标准 JSON 的 HTTP 错误。
-
-接口失败时，页面展示后端的安全提示、字段错误和请求编号。可用该编号查服务端日志。`pnpm.cmd test` 使用 Vitest 和 Axios 测试适配器验证协议，不依赖正在运行的后端。
+Vitest 使用内存 Axios adapter 验证请求及状态行为，不依赖正在运行的后端；真实 Cookie 和两端隔离另在后端集成测试及浏览器中验证

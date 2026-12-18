@@ -9,5 +9,6 @@ export function validUsername(value: string): boolean {
  * 校验密码长度并避免 BCrypt 字节截断
  */
 export function validPassword(value: string): boolean {
-  return value.length >= 10 && value.length <= 64 && new TextEncoder().encode(value).length <= 72
+  const length = Array.from(value).length
+  return length >= 6 && length <= 64 && new TextEncoder().encode(value).length <= 72
 }

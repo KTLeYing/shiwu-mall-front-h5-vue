@@ -90,11 +90,9 @@ async function submit() {
         label="密码"
         name="password"
         type="password"
-        placeholder="10—64 个字符"
+        placeholder="6—64 个字符"
         autocomplete="new-password"
-        :rules="[
-          { validator: validPassword, message: '密码需 10—64 个字符，UTF-8 不超过 72 字节' },
-        ]"
+        :rules="[{ validator: validPassword, message: '密码需 6—64 个字符，UTF-8 不超过 72 字节' }]"
       />
       <VanField
         v-model="form.confirmation"

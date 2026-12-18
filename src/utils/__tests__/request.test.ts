@@ -33,7 +33,7 @@ describe('统一接口协议', () => {
       await getHello()
       expect.fail('请求应失败')
     } catch (error) {
-      expect(getRequestErrorMessage(error)).toContain('HTTP 500')
+      expect(getRequestErrorMessage(error)).toContain('服务暂不可用')
     }
   })
   it('返回包含业务数据和请求编号的成功响应', async () => {
@@ -60,7 +60,7 @@ describe('统一接口协议', () => {
     })
   })
 
-  it('校验错误提示包含字段说明和请求编号', async () => {
+  it('校验错误提示保留字段说明并隐藏请求编号', async () => {
     respond(
       {
         code: 10000,
@@ -75,7 +75,9 @@ describe('统一接口协议', () => {
       expect.fail('请求应失败')
     } catch (error) {
       expect(getRequestErrorMessage(error)).toContain('名称不能为空')
-      expect(getRequestErrorMessage(error)).toContain('validation-123')
+      expect(getRequestErrorMessage(error)).not.toContain('validation-123')
+      expect(getRequestErrorMessage(error)).not.toContain('请求编号')
+      expect(error).toMatchObject({ requestId: 'validation-123' })
     }
   })
 
@@ -118,7 +120,7 @@ describe('统一接口协议', () => {
       await getHello()
       expect.fail('请求应失败')
     } catch (error) {
-      expect(getRequestErrorMessage(error)).toContain('HTTP 502')
+      expect(getRequestErrorMessage(error)).toContain('服务暂不可用')
     }
   })
 

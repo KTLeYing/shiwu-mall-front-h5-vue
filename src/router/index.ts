@@ -3,7 +3,16 @@ import { useAuthStore } from '@/stores/auth'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  scrollBehavior(to, from, savedPosition) {
+    return savedPosition ?? (to.path === from.path ? undefined : { top: 0 })
+  },
   routes: [
+    { path: '/products', name: 'products', component: () => import('@/views/ProductListView.vue') },
+    {
+      path: '/products/:id',
+      name: 'product-detail',
+      component: () => import('@/views/ProductDetailView.vue'),
+    },
     {
       path: '/',
       name: 'home',

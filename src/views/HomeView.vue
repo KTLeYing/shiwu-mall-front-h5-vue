@@ -1,137 +1,94 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import {
   Icon as VanIcon,
   Swipe as VanSwipe,
   SwipeItem as VanSwipeItem,
-  Popup as VanPopup,
+  Image as VanImage,
+  Skeleton as VanSkeleton,
+  showFailToast,
 } from 'vant'
-import {
-  categories,
-  heroSlides,
-  homeProducts,
-  storyImage,
-  formatPrice,
-  type HomeProduct,
-} from '@/data/home'
+import { heroSlides, storyImage } from '@/data/home'
+import { getCategories, getBanners, getProducts } from '@/api/product'
+import { formatMoney, type Category, type Product, type Banner } from '@/types/product'
+import { getRequestErrorMessage } from '@/utils/request'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
 const router = useRouter()
 const searchQuery = ref('')
-const activeCategory = ref('all')
+const categories = ref<Category[]>([])
+const products = ref<Product[]>([])
+const banners = ref<Banner[]>([])
+const loading = ref(true)
+const errorMessage = ref('')
 const activeSlide = ref(0)
 const carouselPaused = ref(window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-const selectedProduct = ref<HomeProduct | null>(null)
-const productPreviewOpen = ref(false)
-const activeSection = ref('home')
-const filteredProducts = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase()
-  return homeProducts.filter(
-    (product) =>
-      (activeCategory.value === 'all' || product.category === activeCategory.value) &&
-      (!query ||
-        `${product.name} ${product.description} ${product.tag}`.toLowerCase().includes(query)),
-  )
-})
-
-/**
- * 滚动至首页对应内容区
- */
-function scrollToSection(id: string) {
-  document
-    .getElementById(id)
-    ?.scrollIntoView({ behavior: carouselPaused.value ? 'auto' : 'smooth', block: 'start' })
-}
-
-/**
- * 切换好物分类并定位商品区
- */
-function selectCategory(category: string) {
-  activeCategory.value = category
-  searchQuery.value = ''
-  activeSection.value = 'categories'
-  scrollToSection('selected-products')
-}
-
-/**
- * 重置筛选并展示全部好物
- */
-function showAllProducts() {
-  activeCategory.value = 'all'
-  searchQuery.value = ''
-  scrollToSection('selected-products')
-}
-
-/**
- * 展示好物的图片与内容预览
- */
-function previewProduct(product: HomeProduct) {
-  selectedProduct.value = product
-  productPreviewOpen.value = true
-}
-
-/**
- * 导航至首页内容或个人中心
- */
-function navigate(section: string) {
-  if (section === 'profile') {
-    void router.push('/profile')
-    return
+async function load() {
+  loading.value = true
+  errorMessage.value = ''
+  try {
+    const [categoryData, bannerData, productData] = await Promise.all([
+      getCategories(),
+      getBanners(),
+      getProducts({ recommended: true, pageSize: 8 }),
+    ])
+    categories.value = categoryData
+    banners.value = bannerData
+    products.value = productData.records
+  } catch (error: unknown) {
+    errorMessage.value = getRequestErrorMessage(error)
+    showFailToast(errorMessage.value)
+  } finally {
+    loading.value = false
   }
-  activeSection.value = section
-  scrollToSection(
-    section === 'home'
-      ? 'store-top'
-      : section === 'categories'
-        ? 'store-categories'
-        : 'store-story',
-  )
 }
+function browse(categoryId = '') {
+  void router.push({ path: '/products', query: categoryId ? { categoryId } : {} })
+}
+function search() {
+  void router.push({
+    path: '/products',
+    query: searchQuery.value.trim() ? { keyword: searchQuery.value.trim() } : {},
+  })
+}
+function openBanner(banner: Banner) {
+  if (banner.productId && banner.productId !== '0') {
+    void router.push(`/products/${banner.productId}`)
+  }
+}
+onMounted(load)
 </script>
 
 <template>
   <main id="store-top" class="storefront">
     <header class="store-header">
-      <RouterLink class="brand" to="/" aria-label="拾物商城首页">
-        <span class="brand-symbol" aria-hidden="true"
-          ><svg viewBox="0 0 32 32"><path d="M8 24V10m8 14V7m8 17V12M5 19h22M9 7l7-4 7 4" /></svg
-        ></span>
-        <span class="brand-name">拾物<span>SHIWU</span></span>
-      </RouterLink>
-      <span class="brand-motto">拾起日常的美好</span>
-      <RouterLink
-        class="account-link"
-        to="/profile"
-        :aria-label="auth.authenticated ? '进入个人中心' : '登录或注册'"
-      >
-        <VanIcon name="user-o" size="22" /><span>{{
+      <RouterLink class="brand" to="/" aria-label="拾物商城首页"
+        ><span class="brand-symbol">拾</span
+        ><span class="brand-name">拾物<span>SHIWU</span></span></RouterLink
+      ><span class="brand-motto">拾起日常的美好</span
+      ><RouterLink class="account-link" to="/profile"
+        ><VanIcon name="user-o" size="22" /><span>{{
           auth.authenticated ? auth.user?.nickname : '登录 / 注册'
-        }}</span>
-      </RouterLink>
+        }}</span></RouterLink
+      >
     </header>
-    <form class="store-search" role="search" @submit.prevent="scrollToSection('selected-products')">
-      <VanIcon name="search" size="20" aria-hidden="true" />
-      <input
+    <form class="store-search" role="search" @submit.prevent="search">
+      <VanIcon name="search" size="20" /><input
         v-model="searchQuery"
         type="search"
-        maxlength="50"
+        maxlength="128"
         placeholder="搜索一件，让生活更好的小物"
-        aria-label="搜索首页好物"
-        @input="activeCategory = 'all'"
-      />
-      <button type="submit">搜索<span aria-hidden="true"> ↗</span></button>
+        aria-label="搜索商品"
+      /><button type="submit">搜索 ↗</button>
     </form>
-    <nav class="store-tabs" aria-label="精选内容分类">
-      <button :class="{ selected: activeCategory === 'all' }" @click="showAllProducts">
-        为你精选
-      </button>
-      <button
-        v-for="category in categories"
+    <nav class="store-tabs" aria-label="商品分类">
+      <button class="selected" @click="browse()">为你精选</button
+      ><button
+        v-for="category in categories.filter((item) => item.parentId === '0')"
         :key="category.id"
-        :class="{ selected: activeCategory === category.id }"
-        @click="selectCategory(category.id)"
+        @click="browse(category.id)"
       >
         {{ category.name }}
       </button>
@@ -142,159 +99,126 @@ function navigate(section: string) {
         :show-indicators="false"
         @change="activeSlide = $event"
       >
-        <VanSwipeItem v-for="(slide, index) in heroSlides" :key="slide.id">
-          <article class="hero-slide" :style="{ backgroundColor: slide.color }">
-            <div class="hero-copy">
-              <span class="section-eyebrow">{{ slide.eyebrow }}</span>
-              <h1 v-if="index === 0">
-                <span v-for="line in slide.title" :key="line">{{ line }}</span>
-              </h1>
-              <h2 v-else>
-                <span v-for="line in slide.title" :key="line">{{ line }}</span>
-              </h2>
-              <p>{{ slide.description }}</p>
-              <button class="text-cta" @click="selectCategory(slide.category)">
-                {{ slide.action }}<span aria-hidden="true">↗</span>
-              </button>
-            </div>
-            <img
-              class="hero-art"
-              :src="slide.image"
-              :alt="slide.label"
-              :fetchpriority="index === 0 ? 'high' : 'auto'"
-            />
-            <span class="hero-edition">SHIWU EDIT / 0{{ index + 1 }}</span>
-          </article>
-        </VanSwipeItem>
+        <template v-if="banners.length"
+          ><VanSwipeItem v-for="banner in banners" :key="banner.id"
+            ><button
+              class="configured-banner"
+              :aria-label="banner.title"
+              @click="openBanner(banner)"
+            >
+              <VanImage :src="banner.imageUrl" fit="cover" width="100%" height="100%"
+                ><template #error>图片暂时无法显示</template></VanImage
+              ><span class="banner-caption"
+                >{{ banner.title }}
+                <small v-if="banner.productId && banner.productId !== '0'">探索好物 ↗</small></span
+              >
+            </button></VanSwipeItem
+          ></template
+        >
+        <template v-else
+          ><VanSwipeItem v-for="(slide, index) in heroSlides" :key="slide.id"
+            ><article class="hero-slide" :style="{ backgroundColor: slide.color }">
+              <div class="hero-copy">
+                <span class="section-eyebrow">{{ slide.eyebrow }}</span>
+                <h1 v-if="index === 0">
+                  <span v-for="line in slide.title" :key="line">{{ line }}</span>
+                </h1>
+                <h2 v-else>
+                  <span v-for="line in slide.title" :key="line">{{ line }}</span>
+                </h2>
+                <p>{{ slide.description }}</p>
+                <button class="text-cta" @click="browse()">发现日常好物 ↗</button>
+              </div>
+              <img class="hero-art" :src="slide.image" :alt="slide.label" /><span
+                class="hero-edition"
+                >SHIWU EDIT / 0{{ index + 1 }}</span
+              >
+            </article></VanSwipeItem
+          ></template
+        >
       </VanSwipe>
       <div class="hero-controls">
         <span class="slide-number"
-          >0{{ activeSlide + 1 }} <span>/ 0{{ heroSlides.length }}</span></span
-        >
-        <div class="slide-progress" aria-hidden="true">
-          <i
-            v-for="(_, index) in heroSlides"
-            :key="index"
-            :class="{ active: index === activeSlide }"
-          />
-        </div>
-        <button
+          >{{ activeSlide + 1 }} <span>/ {{ banners.length || heroSlides.length }}</span></span
+        ><button
           :aria-label="carouselPaused ? '继续轮播' : '暂停轮播'"
           @click="carouselPaused = !carouselPaused"
         >
-          {{ carouselPaused ? '播放' : '暂停' }}
-          <span aria-hidden="true">{{ carouselPaused ? '▷' : 'Ⅱ' }}</span>
+          {{ carouselPaused ? '播放 ▷' : '暂停 Ⅱ' }}
         </button>
       </div>
     </section>
-    <div class="store-values" aria-label="拾物的日常主张">
+    <div class="store-values">
       <span><i />自然的质感</span><span><i />恰好的设计</span><span><i />用心的日常</span>
     </div>
-    <section id="store-categories" class="category-grid" aria-label="好物分类">
+    <section v-if="categories.length" class="live-categories" aria-label="好物分类">
       <button
-        v-for="category in categories"
+        v-for="category in categories.filter((item) => item.parentId === '0')"
         :key="category.id"
-        :class="{ 'category-active': activeCategory === category.id }"
-        @click="selectCategory(category.id)"
+        @click="browse(category.id)"
       >
-        <span class="category-image"
-          ><img :src="category.image" :alt="category.name" loading="lazy" /></span
-        ><strong>{{ category.name }}</strong
-        ><small>{{ category.subtitle }}</small>
+        <span>{{ category.name.slice(0, 1) }}</span><strong>{{ category.name }}</strong
+        ><small>探索日常 ↗</small>
       </button>
     </section>
-    <section class="discovery-section" aria-labelledby="discovery-heading">
-      <div class="section-heading">
-        <div>
-          <span class="section-eyebrow">LITTLE THINGS, BETTER DAYS</span>
-          <h2 id="discovery-heading">日常，也有新意<span>New in</span></h2>
-        </div>
-        <button class="quiet-link" @click="showAllProducts">
-          去发现 <span aria-hidden="true">↗</span>
-        </button>
-      </div>
-      <div class="discovery-grid">
-        <button class="discovery-card discovery-natural" @click="selectCategory('kitchen')">
-          <div>
-            <span class="card-label">餐桌上的小确幸</span>
-            <h3>一杯一碗，<br />盛满生活。</h3>
-            <span class="card-action">器物与日常 <span aria-hidden="true">↗</span></span>
-          </div>
-          <img :src="homeProducts[0]?.image" alt="原色陶瓷杯" loading="lazy" />
-        </button>
-        <button class="discovery-card discovery-green" @click="selectCategory('home')">
-          <div>
-            <span class="card-label">留一盏灯给自己</span>
-            <h3>把温柔，<br />留在家里。</h3>
-            <span class="card-action">家的灵感 <span aria-hidden="true">↗</span></span>
-          </div>
-          <img :src="homeProducts[4]?.image" alt="暖光桌灯" loading="lazy" />
-        </button>
-      </div>
-    </section>
-    <section id="selected-products" class="products-section" aria-labelledby="products-heading">
+    <section id="selected-products" class="products-section">
       <div class="section-heading">
         <div>
           <span class="section-eyebrow">CURATED FOR YOUR EVERYDAY</span>
-          <h2 id="products-heading">值得拾起的好物<span>精选日常</span></h2>
+          <h2>值得拾起的好物<span>精选日常</span></h2>
         </div>
-        <span class="product-count">{{ filteredProducts.length }} 件好物</span>
+        <button class="quiet-link" @click="browse()">全部商品 ↗</button>
       </div>
-      <div class="product-filters" aria-label="商品筛选">
-        <button :class="{ active: activeCategory === 'all' }" @click="activeCategory = 'all'">
-          全部好物</button
-        ><button
-          v-for="category in categories"
-          :key="category.id"
-          :class="{ active: activeCategory === category.id }"
-          @click="activeCategory = category.id"
-        >
-          {{ category.name }}
-        </button>
+      <VanSkeleton v-if="loading" title :row="5" />
+      <div v-else-if="errorMessage" class="no-products" role="alert">
+        <VanIcon name="warning-o" size="32" />
+        <h3>好物暂时没有加载出来</h3>
+        <p>{{ errorMessage }}</p>
+        <button class="text-cta" @click="load">重新加载 ↗</button>
       </div>
-      <div v-if="filteredProducts.length" class="product-grid">
+      <div v-else-if="products.length" class="product-grid">
         <button
-          v-for="product in filteredProducts"
+          v-for="product in products"
           :key="product.id"
           class="product-card"
-          :aria-label="`查看${product.name}`"
-          @click="previewProduct(product)"
+          @click="router.push(`/products/${product.id}`)"
         >
           <span class="product-image"
-            ><img :src="product.image" :alt="product.name" loading="lazy" /><span
-              class="product-tag"
-              >{{ product.tag }}</span
-            ><span class="product-arrow" aria-hidden="true">↗</span></span
+            ><VanImage
+              :src="product.coverUrl"
+              :alt="product.name"
+              fit="cover"
+              width="100%"
+              height="100%"
+              ><template #error>图片暂缺</template></VanImage
+            ><span class="product-tag">精选好物</span><span class="product-arrow">↗</span></span
           ><span class="product-info"
             ><strong>{{ product.name }}</strong
-            ><span class="product-description">{{ product.description }}</span
+            ><span class="product-description">{{ product.subtitle }}</span
             ><span class="product-price"
-              ><small>¥</small>{{ formatPrice(product.price) }}<span>日常好价</span></span
+              ><small>¥</small>{{ formatMoney(product.price)
+              }}<span>{{ product.stock > 0 ? '日常好价' : '暂时售罄' }}</span></span
             ></span
           >
         </button>
       </div>
-      <div v-else class="no-products" role="status">
-        <VanIcon name="search" size="32" />
-        <h3>还没找到这件好物</h3>
-        <p>换个关键词，或看看其他分类吧</p>
-        <button class="text-cta" @click="showAllProducts">
-          看看全部好物 <span aria-hidden="true">↗</span>
-        </button>
+      <div v-else class="no-products">
+        <VanIcon name="bag-o" size="36" />
+        <h3>好物正在上新</h3>
+        <p>逛逛全部商品，寻找你喜欢的日常</p>
+        <button class="text-cta" @click="browse()">浏览全部商品 ↗</button>
       </div>
     </section>
-    <section id="store-story" class="story-section" aria-labelledby="story-heading">
+    <section class="story-section">
       <div class="story-copy">
         <span class="section-eyebrow">A NOTE FROM SHIWU</span>
-        <h2 id="story-heading">日子不必很满，<br />喜欢的东西刚刚好。</h2>
+        <h2>日子不必很满，<br />喜欢的东西刚刚好。</h2>
         <p>
           我们相信，好的生活藏在日常里。<br />一束光、一杯茶、一件用得顺手的小物，<br />都值得被认真选择，慢慢喜欢。
         </p>
-        <button class="text-cta" @click="showAllProducts">
-          寻找你的日常灵感 <span aria-hidden="true">↗</span>
-        </button>
+        <button class="text-cta" @click="browse()">寻找你的日常灵感 ↗</button>
       </div>
-      <img :src="storyImage" alt="有靠垫和暖灯的舒服居家角落" loading="lazy" />
+      <img :src="storyImage" alt="温暖舒适的居家角落" loading="lazy" />
     </section>
     <footer class="store-footer">
       <span>拾物 SHIWU</span>
@@ -302,42 +226,13 @@ function navigate(section: string) {
       <small>简单一点，喜欢久一点。</small>
     </footer>
     <nav class="bottom-navigation" aria-label="商城主导航">
-      <button :class="{ active: activeSection === 'home' }" @click="navigate('home')">
+      <button class="active" @click="router.push('/')">
         <VanIcon name="home-o" /><span>首页</span></button
-      ><button :class="{ active: activeSection === 'categories' }" @click="navigate('categories')">
-        <VanIcon name="apps-o" /><span>分类</span></button
-      ><button :class="{ active: activeSection === 'story' }" @click="navigate('story')">
-        <VanIcon name="like-o" /><span>灵感</span></button
-      ><button @click="navigate('profile')"><VanIcon name="user-o" /><span>我的</span></button>
+      ><button @click="browse()"><VanIcon name="apps-o" /><span>全部商品</span></button
+      ><button @click="router.push('/profile')"><VanIcon name="user-o" /><span>我的</span></button>
     </nav>
-    <VanPopup
-      v-model:show="productPreviewOpen"
-      position="bottom"
-      round
-      closeable
-      class="product-preview"
-      :style="{
-        maxHeight: '90dvh',
-        width: 'min(520px,100%)',
-        left: '50%',
-        transform: 'translateX(-50%)',
-      }"
-      ><article v-if="selectedProduct">
-        <img :src="selectedProduct.image" :alt="selectedProduct.name" />
-        <div class="preview-copy">
-          <span class="section-eyebrow">{{ selectedProduct.tag }}</span>
-          <h2>{{ selectedProduct.name }}</h2>
-          <p>{{ selectedProduct.detail }}</p>
-          <strong class="preview-price">¥ {{ formatPrice(selectedProduct.price) }}</strong
-          ><button @click="productPreviewOpen = false">
-            继续逛逛 <span aria-hidden="true">↗</span>
-          </button>
-        </div>
-      </article></VanPopup
-    >
   </main>
 </template>
-
 <style scoped>
 .storefront {
   --store-ink: #263e32;
@@ -1288,6 +1183,74 @@ function navigate(section: string) {
   .storefront * {
     scroll-behavior: auto !important;
     transition: none !important;
+  }
+}
+</style>
+
+<style scoped>
+.configured-banner {
+  position: relative;
+  display: block;
+  padding: 0;
+  width: 100%;
+  height: 382px;
+  text-align: left;
+  background: #e7e9df;
+}
+.banner-caption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 50px 32px 60px;
+  color: white;
+  background: linear-gradient(transparent, #14291d99);
+  font-size: 28px;
+  font-family: SimSun, serif;
+}
+.banner-caption small {
+  display: block;
+  font-family: inherit;
+  font-size: 12px;
+  margin-top: 12px;
+}
+.live-categories {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 12px;
+  margin: 24px 0;
+}
+.live-categories button {
+  background: #f0f2e9;
+  border-radius: 10px;
+  padding: 19px 10px;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.live-categories button > span {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background: #e3e8d9;
+  border-radius: 50%;
+  font-family: SimSun, serif;
+  font-size: 22px;
+}
+.live-categories strong {
+  font-size: 12px;
+  font-weight: 500;
+}
+.live-categories small {
+  font-size: 9px;
+  color: #929c88;
+}
+@media (max-width: 600px) {
+  .configured-banner {
+    height: 305px;
+  }
+  .banner-caption {
+    padding: 35px 22px 55px;
+    font-size: 23px;
   }
 }
 </style>

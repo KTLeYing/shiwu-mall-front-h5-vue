@@ -7,6 +7,36 @@ const router = createRouter({
     return savedPosition ?? (to.path === from.path ? undefined : { top: 0 })
   },
   routes: [
+    {
+      path: '/checkout',
+      name: 'checkout',
+      component: () => import('@/views/CheckoutView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/orders',
+      name: 'orders',
+      component: () => import('@/views/OrdersView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/orders/:id',
+      name: 'order-detail',
+      component: () => import('@/views/OrderDetailView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/cart',
+      name: 'cart',
+      component: () => import('@/views/CartView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/addresses',
+      name: 'addresses',
+      component: () => import('@/views/AddressesView.vue'),
+      meta: { requiresAuth: true },
+    },
     { path: '/products', name: 'products', component: () => import('@/views/ProductListView.vue') },
     {
       path: '/products/:id',

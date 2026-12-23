@@ -1,0 +1,104 @@
+import type {
+  CheckoutInput,
+  Order,
+  OrderLine,
+  OrderPreview,
+  OrderPage,
+  EnumOption,
+} from '@/types/commerce'
+import { getData, postData, isObject, isId, isEmpty } from './commerce-client'
+import { isAddress } from './address'
+
+function isOrderLine(value: unknown): value is OrderLine {
+  return (
+    isObject(value) &&
+    isId(value.productId) &&
+    isId(value.skuId) &&
+    typeof value.name === 'string' &&
+    typeof value.coverUrl === 'string' &&
+    Number.isSafeInteger(value.price) &&
+    Number.isSafeInteger(value.amount) &&
+    typeof value.quantity === 'number' &&
+    Number.isInteger(value.quantity) &&
+    value.quantity >= 1 &&
+    value.quantity <= 99
+  )
+}
+
+export function isOrder(value: unknown): value is Order {
+  return (
+    isObject(value) &&
+    isId(value.id) &&
+    typeof value.orderNo === 'string' &&
+    typeof value.status === 'string' &&
+    typeof value.statusDesc === 'string' &&
+    typeof value.memberId === 'string' &&
+    typeof value.recipient === 'string' &&
+    typeof value.phone === 'string' &&
+    typeof value.addressText === 'string' &&
+    Number.isSafeInteger(value.totalAmount) &&
+    Number.isSafeInteger(value.shippingAmount) &&
+    Number.isSafeInteger(value.payAmount) &&
+    Array.isArray(value.items) &&
+    value.items.every(isOrderLine) &&
+    Array.isArray(value.operations) &&
+    value.operations.every(
+      (item) =>
+        isObject(item) &&
+        isId(item.id) &&
+        typeof item.description === 'string' &&
+        typeof item.action === 'string' &&
+        typeof item.operatorId === 'string',
+    )
+  )
+}
+
+export function previewOrder(input: CheckoutInput) {
+  return postData<OrderPreview>(
+    '/order/preview',
+    input,
+    (value): value is OrderPreview =>
+      isObject(value) &&
+      Array.isArray(value.items) &&
+      value.items.every(isOrderLine) &&
+      isAddress(value.address) &&
+      Number.isSafeInteger(value.totalAmount) &&
+      Number.isSafeInteger(value.shippingAmount) &&
+      Number.isSafeInteger(value.payAmount),
+  )
+}
+
+export function createOrder(input: CheckoutInput) {
+  return postData('/order/create', input, isId)
+}
+
+export function getOrders(page: number, status = '') {
+  return getData<OrderPage>(
+    `/order/page?${new URLSearchParams({ page: String(page), pageSize: '10', status })}`,
+    (value): value is OrderPage =>
+      isObject(value) &&
+      Array.isArray(value.records) &&
+      value.records.every(isOrder) &&
+      Number.isSafeInteger(value.total) &&
+      Number.isInteger(value.page),
+  )
+}
+
+export function getOrder(id: string) {
+  return getData(`/order/detail/${encodeURIComponent(id)}`, isOrder)
+}
+
+export function getOrderOptions() {
+  return getData<EnumOption[]>(
+    '/order/options',
+    (value): value is EnumOption[] =>
+      Array.isArray(value) &&
+      value.every(
+        (item) => isObject(item) && typeof item.code === 'string' && typeof item.desc === 'string',
+      ),
+  )
+}
+
+export function cancelOrder(id: string) {
+  return postData('/order/cancel', { id }, isEmpty)
+}

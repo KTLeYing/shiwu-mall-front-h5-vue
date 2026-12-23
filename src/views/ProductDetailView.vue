@@ -9,13 +9,22 @@ import {
   Skeleton as VanSkeleton,
   showImagePreview,
   showFailToast,
+  Stepper as VanStepper,
+  Button as VanButton,
+  showNotify,
+  showSuccessToast,
 } from 'vant'
+import { addCart } from '@/api/cart'
+import { useAuthStore } from '@/stores/auth'
 import { getProduct } from '@/api/product'
 import { formatMoney, type Product } from '@/types/product'
 import { getRequestErrorMessage } from '@/utils/request'
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
+const quantity = ref(1)
+const adding = ref(false)
 const product = ref<Product | null>(null)
 const loading = ref(false)
 const errorMessage = ref('')
@@ -25,6 +34,7 @@ async function load() {
   loading.value = true
   errorMessage.value = ''
   product.value = null
+  quantity.value = 1
   try {
     const result = await getProduct(String(route.params.id))
     if (current === generation) {
@@ -47,6 +57,34 @@ function preview(index: number) {
       images: product.value.images.map((image) => image.url),
       startPosition: index,
       closeable: true,
+    })
+  }
+}
+
+async function addToCart() {
+  if (!product.value || adding.value) {
+    return
+  }
+  if (!auth.authenticated) {
+    await router.push({ path: '/login', query: { redirect: route.fullPath } })
+    return
+  }
+  adding.value = true
+  try {
+    await addCart(product.value.skuId, quantity.value)
+    showSuccessToast('已加入购物车')
+  } catch (error) {
+    showNotify({ type: 'danger', message: getRequestErrorMessage(error) })
+  } finally {
+    adding.value = false
+  }
+}
+
+function buyNow() {
+  if (product.value) {
+    void router.push({
+      path: '/checkout',
+      query: { skuId: product.value.skuId, productId: product.value.id, quantity: quantity.value },
     })
   }
 }
@@ -109,6 +147,32 @@ watch(() => route.params.id, load, { immediate: true })
               <strong>{{ product.stock > 0 ? `${product.stock} 件` : '暂时售罄' }}</strong></span
             >
           </div>
+          <div class="commerce-row" style="margin-top: 24px">
+            <span>购买数量</span
+            ><VanStepper
+              v-model="quantity"
+              :min="1"
+              :max="Math.max(1, Math.min(99, product.stock))"
+              :disabled="!product.stock || adding"
+              aria-label="购买数量"
+            />
+          </div>
+          <div class="commerce-actions">
+            <VanButton
+              round
+              plain
+              type="primary"
+              :disabled="!product.stock || adding"
+              :loading="adding"
+              @click="addToCart"
+              >加入购物车</VanButton
+            ><VanButton round type="primary" :disabled="!product.stock || adding" @click="buyNow"
+              >立即购买</VanButton
+            >
+          </div>
+          <RouterLink to="/cart" class="commerce-link" style="display: block; text-align: right"
+            >查看购物车 ↗</RouterLink
+          >
           <div class="detail-service">
             <VanIcon name="flower-o" />
             <p>认真选择，慢慢喜欢。<br /><small>让恰好的设计，陪伴你的日常。</small></p>

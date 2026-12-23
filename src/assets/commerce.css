@@ -1,0 +1,251 @@
+.commerce-page {
+  max-width: 760px;
+  min-height: 100dvh;
+  margin: auto;
+  padding-bottom: 100px;
+  background: #f7f8f2;
+  color: #2f493c;
+}
+.commerce-intro {
+  padding: 30px 22px 20px;
+}
+.commerce-intro small {
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: #88947f;
+}
+.commerce-intro h1 {
+  font-family: SimSun, serif;
+  font-size: 29px;
+  font-weight: 500;
+  margin: 12px 0;
+}
+.commerce-intro p {
+  font-size: 13px;
+  color: #7b8778;
+  line-height: 1.8;
+}
+.commerce-card {
+  margin: 12px 16px;
+  padding: 20px;
+  border: 1px solid #e5e9dd;
+  border-radius: 16px;
+  background: #fff;
+}
+.commerce-card h2 {
+  font-size: 16px;
+  margin: 0 0 14px;
+}
+.commerce-card p {
+  font-size: 13px;
+  line-height: 1.8;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.commerce-muted {
+  color: #87917f;
+  font-size: 12px;
+}
+.commerce-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.commerce-row.wrap {
+  flex-wrap: wrap;
+}
+.commerce-price {
+  font-size: 19px;
+  color: #355b43;
+  font-family: Georgia, serif;
+}
+.commerce-image {
+  width: 82px;
+  height: 82px;
+  object-fit: cover;
+  border-radius: 10px;
+  background: #edf0e6;
+  flex-shrink: 0;
+}
+.commerce-item {
+  display: flex;
+  gap: 14px;
+  padding: 16px 0;
+  border-bottom: 1px solid #edf0e7;
+}
+.commerce-item:last-child {
+  border-bottom: 0;
+}
+.commerce-item-content {
+  flex: 1;
+  min-width: 0;
+}
+.commerce-item h3 {
+  font-size: 14px;
+  font-weight: 500;
+  margin: 0 0 8px;
+  line-height: 1.6;
+}
+.commerce-item p {
+  font-size: 12px;
+  color: #85907e;
+}
+.commerce-invalid {
+  color: #b54a3d !important;
+}
+.commerce-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.commerce-actions .van-button {
+  min-width: 84px;
+}
+.commerce-fixed {
+  position: fixed;
+  z-index: 20;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(100%, 760px);
+  padding: 14px 18px calc(14px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #fffffff2;
+  border-top: 1px solid #e1e7d9;
+  backdrop-filter: blur(12px);
+}
+.commerce-fixed .van-button {
+  min-width: 126px;
+}
+.commerce-error {
+  margin: 16px;
+  color: #b83c36;
+  padding: 14px;
+  background: #fff0ec;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.commerce-empty {
+  text-align: center;
+  padding: 70px 20px;
+  color: #89947e;
+}
+.commerce-empty h2 {
+  font-size: 18px;
+  color: #3d5745;
+  font-weight: 500;
+}
+.commerce-empty p {
+  font-size: 13px;
+  line-height: 1.8;
+}
+.commerce-popup {
+  padding: 24px 16px 32px;
+  max-height: 88dvh;
+  overflow: auto;
+}
+.commerce-popup h2 {
+  font-size: 19px;
+  padding: 0 16px;
+}
+.commerce-popup .van-field {
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+.commerce-pill {
+  padding: 4px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  color: #57734d;
+  background: #eef3e8;
+}
+.commerce-toolbar {
+  margin: 12px 16px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.commerce-sticky-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: #f7f8f2;
+}
+.commerce-snapshot {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.commerce-status {
+  color: #486e45;
+  font-size: 16px;
+}
+.commerce-order-number {
+  font-family: monospace;
+  font-size: 12px;
+  color: #8a9681;
+}
+.commerce-field {
+  width: 100%;
+  border: 1px solid #dce4d4;
+  border-radius: 8px;
+  padding: 12px;
+  background: #fafbf7;
+  color: #35513c;
+}
+.commerce-note {
+  font-size: 12px;
+  line-height: 1.8;
+  color: #909a85;
+}
+.commerce-list-button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.commerce-link {
+  color: #37684f;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 8px;
+  font-size: 13px;
+}
+.commerce-page button:focus-visible,
+.commerce-page a:focus-visible {
+  outline: 2px solid #267564;
+  outline-offset: 3px;
+}
+@media (max-width: 420px) {
+  .commerce-card {
+    padding: 16px;
+    margin: 10px 12px;
+  }
+  .commerce-item {
+    gap: 10px;
+  }
+  .commerce-image {
+    width: 68px;
+    height: 68px;
+  }
+  .commerce-fixed {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .commerce-fixed .van-button {
+    min-width: 110px;
+  }
+  .commerce-item h3 {
+    font-size: 13px;
+  }
+}

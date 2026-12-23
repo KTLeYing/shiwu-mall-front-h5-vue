@@ -229,6 +229,8 @@ onMounted(load)
       <button class="active" @click="router.push('/')">
         <VanIcon name="home-o" /><span>首页</span></button
       ><button @click="browse()"><VanIcon name="apps-o" /><span>全部商品</span></button
+      ><button @click="router.push('/cart')">
+        <VanIcon name="shopping-cart-o" /><span>购物车</span></button
       ><button @click="router.push('/profile')"><VanIcon name="user-o" /><span>我的</span></button>
     </nav>
   </main>

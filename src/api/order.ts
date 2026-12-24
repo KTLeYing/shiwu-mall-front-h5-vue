@@ -39,6 +39,12 @@ export function isOrder(value: unknown): value is Order {
     Number.isSafeInteger(value.totalAmount) &&
     Number.isSafeInteger(value.shippingAmount) &&
     Number.isSafeInteger(value.payAmount) &&
+    Number.isSafeInteger(value.discountAmount ?? 0) &&
+    Number(value.discountAmount ?? 0) >= 0 &&
+    value.payAmount ===
+      Number(value.totalAmount) +
+        Number(value.shippingAmount) -
+        Number(value.discountAmount ?? 0) &&
     Array.isArray(value.items) &&
     value.items.every(isOrderLine) &&
     Array.isArray(value.operations) &&
@@ -64,7 +70,13 @@ export function previewOrder(input: CheckoutInput) {
       isAddress(value.address) &&
       Number.isSafeInteger(value.totalAmount) &&
       Number.isSafeInteger(value.shippingAmount) &&
-      Number.isSafeInteger(value.payAmount),
+      Number.isSafeInteger(value.payAmount) &&
+      Number.isSafeInteger(value.discountAmount ?? 0) &&
+      Number(value.discountAmount ?? 0) >= 0 &&
+      value.payAmount ===
+        Number(value.totalAmount) +
+          Number(value.shippingAmount) -
+          Number(value.discountAmount ?? 0),
   )
 }
 

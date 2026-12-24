@@ -8,6 +8,12 @@ const router = createRouter({
   },
   routes: [
     {
+      path: '/coupons',
+      name: 'coupons',
+      component: () => import('@/views/CouponsView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/checkout',
       name: 'checkout',
       component: () => import('@/views/CheckoutView.vue'),

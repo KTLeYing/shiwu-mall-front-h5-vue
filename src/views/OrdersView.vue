@@ -106,7 +106,13 @@ onMounted(init)
         <div class="commerce-row">
           <span class="commerce-order-number">{{ order.orderNo }}</span><strong
             class="commerce-status"
-            >{{ order.statusDesc }}</strong
+            >{{
+              order.refundStatus === 'REFUNDED'
+                ? '已退款'
+                : order.refundStatus === 'PENDING'
+                  ? '退款审核中'
+                  : order.statusDesc
+            }}</strong
           >
         </div>
         <div v-for="item in order.items" :key="item.skuId" class="commerce-item">

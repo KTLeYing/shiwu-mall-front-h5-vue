@@ -55,6 +55,7 @@ export interface OrderLine {
 }
 
 export interface CheckoutInput {
+  couponId?: string
   addressId: string
   addressVersion?: number
   items: { skuId: string; quantity: number }[]
@@ -65,6 +66,8 @@ export interface CheckoutInput {
 }
 
 export interface OrderPreview {
+  discountAmount?: number
+  couponName?: string | null
   items: OrderLine[]
   address: Address
   totalAmount: number
@@ -81,6 +84,11 @@ export interface OrderOperation {
 }
 
 export interface Order {
+  couponId?: string | null
+  couponName?: string | null
+  discountAmount?: number
+  refundStatus?: string | null
+  refundStatusDesc?: string | null
   id: string
   orderNo: string
   memberId: string

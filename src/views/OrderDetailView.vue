@@ -10,6 +10,7 @@ import {
   showSuccessToast,
 } from 'vant'
 import { getOrder, cancelOrder } from '@/api/order'
+import RefundPanel from '@/components/RefundPanel.vue'
 import {
   getPaymentConfig,
   getPaymentResult,
@@ -222,7 +223,15 @@ onUnmounted(() => {
     <template v-if="order"
       ><section class="commerce-intro">
         <small>SHIWU ORDER</small>
-        <h1>{{ order.statusDesc }}</h1>
+        <h1>
+          {{
+            order.refundStatus === 'REFUNDED'
+              ? '已退款'
+              : order.refundStatus === 'PENDING'
+                ? '退款审核中'
+                : order.statusDesc
+          }}
+        </h1>
         <p class="commerce-order-number">{{ order.orderNo }}</p>
         <p v-if="order.status === 'PENDING_PAYMENT'">
           请在 {{ formatCommerceTime(order.expiresTime) }} 前支付
@@ -255,6 +264,7 @@ onUnmounted(() => {
         <p>支付金额 ¥ {{ formatMoney(payment.amount) }}</p>
         <p class="commerce-muted">{{ formatCommerceTime(payment.createTime) }}</p>
       </section>
+      <RefundPanel :order="order" :disabled="busy || loading" @changed="load" />
       <section class="commerce-card">
         <h2>收货信息</h2>
         <div class="commerce-row">
@@ -277,8 +287,12 @@ onUnmounted(() => {
           <span>¥ {{ formatMoney(order.shippingAmount) }}</span>
         </div>
         <div class="commerce-row">
-          <strong>订单金额</strong
+          <strong>实付 / 应付金额</strong
           ><strong class="commerce-price">¥ {{ formatMoney(order.payAmount) }}</strong>
+        </div>
+        <div v-if="order.discountAmount" class="commerce-row">
+          <p>{{ order.couponName || '优惠券减免' }}</p>
+          <span>− ¥ {{ formatMoney(order.discountAmount) }}</span>
         </div>
         <p v-if="order.remark" class="commerce-snapshot">备注：{{ order.remark }}</p>
       </section>

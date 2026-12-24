@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   NavBar as VanNavBar,
@@ -18,6 +18,7 @@ import { formatMoney } from '@/types/product'
 import { useAuthStore } from '@/stores/auth'
 import { ApiError } from '@/utils/api-response'
 import { completeCheckoutNavigation } from '@/utils/checkout-navigation'
+import CouponSelector from '@/components/CouponSelector.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -32,7 +33,10 @@ const input = ref<CheckoutInput | null>(null)
 const pending = ref<CheckoutInput | null>(null)
 const canRecheck = ref(false)
 const completedId = ref('')
+const selectedCouponId = ref('')
+const couponTotal = ref(0)
 let generation = 0
+let disposed = false
 const storageKey = computed(() => `shiwu:checkout:${auth.user?.id ?? ''}`)
 
 function restorePending() {
@@ -93,6 +97,7 @@ async function load() {
       items: [],
       cartItemIds: [],
       remark: remark.value,
+      couponId: selectedCouponId.value || undefined,
     }
     if (typeof route.query.cartIds === 'string' && route.query.cartIds) {
       const ids = [...new Set(route.query.cartIds.split(','))]
@@ -127,6 +132,7 @@ async function load() {
       body.addressVersion = result.address.version
       input.value = body
       preview.value = result
+      couponTotal.value = result.totalAmount
     }
   } catch (error) {
     if (current === generation) {
@@ -147,6 +153,14 @@ function chooseAddress() {
   void router.push({ path: '/addresses', query: { select: '1', back: route.fullPath } })
 }
 
+function chooseCoupon(id: string) {
+  if (busy.value || pending.value || completedId.value) {
+    return
+  }
+  selectedCouponId.value = id
+  void load()
+}
+
 async function submit() {
   if (busy.value || loading.value || (!pending.value && (!preview.value || !input.value))) {
     return
@@ -155,6 +169,7 @@ async function submit() {
   canRecheck.value = false
   const checkoutStorageKey = storageKey.value
   const ownerId = auth.user?.id
+  const submittedPath = route.fullPath
   const body = pending.value ?? {
     ...input.value!,
     remark: remark.value.trim(),
@@ -168,7 +183,7 @@ async function submit() {
     const id = await createOrder(body)
     completedId.value = id
     sessionStorage.setItem(checkoutStorageKey, JSON.stringify({ ...body, completedOrderId: id }))
-    if (auth.user?.id === ownerId) {
+    if (auth.user?.id === ownerId && !disposed && route.fullPath === submittedPath) {
       await completeCheckoutNavigation(router, id, () => {
         if (auth.user?.id === ownerId) {
           sessionStorage.removeItem(checkoutStorageKey)
@@ -215,6 +230,10 @@ async function viewCreated() {
   }
 }
 watch(() => route.fullPath, load, { immediate: true })
+onBeforeUnmount(() => {
+  disposed = true
+  generation++
+})
 </script>
 
 <template>
@@ -266,6 +285,13 @@ watch(() => route.fullPath, load, { immediate: true })
         </button>
       </div>
       <div v-if="loading" class="commerce-empty"><VanLoading>正在确认价格与库存</VanLoading></div>
+      <CouponSelector
+        v-if="address && couponTotal > 0"
+        :total-amount="couponTotal"
+        :model-value="selectedCouponId"
+        :disabled="busy || loading"
+        @update:model-value="chooseCoupon"
+      />
       <template v-if="preview"
         ><section class="commerce-card">
           <h2>这次选择的好物</h2>
@@ -290,6 +316,10 @@ watch(() => route.fullPath, load, { immediate: true })
           <div class="commerce-row">
             <p>商品金额</p>
             <span>¥ {{ formatMoney(preview.totalAmount) }}</span>
+          </div>
+          <div v-if="preview.discountAmount" class="commerce-row">
+            <p>优惠券减免</p>
+            <span>− ¥ {{ formatMoney(preview.discountAmount) }}</span>
           </div>
           <div class="commerce-row">
             <p>运费</p>

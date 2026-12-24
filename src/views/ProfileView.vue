@@ -50,6 +50,7 @@ async function logout() {
       <VanCell title="账号状态" value="已登录" />
       <VanCell title="我的购物车" icon="shopping-cart-o" is-link to="/cart" />
       <VanCell title="我的订单" icon="orders-o" is-link to="/orders" />
+      <VanCell title="我的优惠券" icon="coupon-o" is-link to="/coupons" />
       <VanCell title="收货地址" icon="location-o" is-link to="/addresses" />
     </VanCellGroup>
     <p v-if="errorMessage" class="form-error" role="alert">{{ errorMessage }}</p>

@@ -83,5 +83,46 @@ export const useAuthStore = defineStore('member-auth', () => {
     clear()
   }
 
-  return { user, ready, restoreError, authenticated, restore, login, logout }
+  /**
+   * 只更新当前账号且不回退到较旧的会员资料
+   */
+  function applyProfile(member: Member, ownerId: string): boolean {
+    if (
+      !user.value ||
+      user.value.id !== ownerId ||
+      member.id !== ownerId ||
+      member.profileVersion < user.value.profileVersion
+    ) {
+      return false
+    }
+    user.value = member
+    return true
+  }
+
+  /**
+   * 刷新最新资料，退出或切换账号后丢弃旧请求结果
+   */
+  async function refreshProfile() {
+    const ownerId = user.value?.id
+    const startedRevision = revision
+    if (!ownerId) {
+      return
+    }
+    const member = await getMember()
+    if (startedRevision === revision) {
+      applyProfile(member, ownerId)
+    }
+  }
+
+  return {
+    user,
+    ready,
+    restoreError,
+    authenticated,
+    restore,
+    login,
+    logout,
+    applyProfile,
+    refreshProfile,
+  }
 })

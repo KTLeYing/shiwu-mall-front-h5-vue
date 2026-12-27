@@ -8,8 +8,10 @@ import {
   showNotify,
   showConfirmDialog,
   showSuccessToast,
+  Popup as VanPopup,
 } from 'vant'
-import { getOrder, cancelOrder } from '@/api/order'
+import { getOrder, cancelOrder, rebuyOrder, type RebuyItem } from '@/api/order'
+import { useAuthStore } from '@/stores/auth'
 import RefundPanel from '@/components/RefundPanel.vue'
 import {
   getPaymentConfig,
@@ -25,6 +27,55 @@ import { formatCommerceTime, utcMillis } from '@/utils/commerce-time'
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
+const rebuyResults = ref<RebuyItem[]>([])
+const rebuyVisible = ref(false)
+let pendingRebuy: { ownerId: string; orderId: string; storageKey: string } | undefined
+
+/**
+ * 结果弹层实际打开后确认展示，才清除网络重试凭据
+ */
+function acknowledgeRebuy() {
+  if (
+    pendingRebuy &&
+    rebuyVisible.value &&
+    auth.user?.id === pendingRebuy.ownerId &&
+    String(route.params.id) === pendingRebuy.orderId
+  ) {
+    sessionStorage.removeItem(pendingRebuy.storageKey)
+    pendingRebuy = undefined
+  }
+}
+
+/**
+ * 整单复购按会员与订单保存重试凭据，成功展示后清理
+ */
+async function rebuy() {
+  if (!order.value || busy.value || loading.value || !auth.user) {
+    return
+  }
+  const ownerId = auth.user.id
+  const orderId = order.value.id
+  const storageKey = `shiwu:rebuy:${ownerId}:${orderId}`
+  busy.value = true
+  try {
+    let requestKey = sessionStorage.getItem(storageKey)
+    if (!requestKey || !/^[0-9a-f-]{36}$/.test(requestKey)) {
+      requestKey = crypto.randomUUID()
+      sessionStorage.setItem(storageKey, requestKey)
+    }
+    const result = await rebuyOrder(orderId, requestKey)
+    if (!disposed && auth.user?.id === ownerId && String(route.params.id) === orderId) {
+      rebuyResults.value = result
+      pendingRebuy = { ownerId, orderId, storageKey }
+      rebuyVisible.value = true
+    }
+  } catch (error) {
+    showNotify({ type: 'danger', message: getRequestErrorMessage(error) })
+  } finally {
+    busy.value = false
+  }
+}
 const order = ref<Order | null>(null)
 const loading = ref(false)
 const busy = ref(false)
@@ -168,6 +219,9 @@ async function receive() {
 watch(
   () => route.params.id,
   () => {
+    rebuyVisible.value = false
+    rebuyResults.value = []
+    pendingRebuy = undefined
     order.value = null
     payment.value = null
     void load()
@@ -274,11 +328,27 @@ onUnmounted(() => {
       </section>
       <section class="commerce-card">
         <h2>订单好物</h2>
+        <VanButton
+          size="small"
+          round
+          plain
+          type="primary"
+          :disabled="loading"
+          :loading="busy"
+          @click="rebuy"
+          >整单再次购买</VanButton
+        >
         <div v-for="item in order.items" :key="item.id ?? item.skuId" class="commerce-item">
           <img :src="item.coverUrl" :alt="item.name" class="commerce-image" />
           <div class="commerce-item-content">
             <h3>{{ item.name }}</h3>
-            <p>¥ {{ formatMoney(item.price) }} × {{ item.quantity }}</p>
+            <button class="commerce-link" @click="router.push(`/products/${item.productId}`)">
+              再次购买 ↗
+            </button>
+            <p>
+              {{ item.skuName || '默认规格' }} · ¥ {{ formatMoney(item.price) }} ×
+              {{ item.quantity }}
+            </p>
             <strong class="commerce-price">¥ {{ formatMoney(item.amount) }}</strong>
           </div>
         </div>
@@ -310,6 +380,13 @@ onUnmounted(() => {
         <p class="commerce-muted">创建时间 {{ formatCommerceTime(order.createTime) }}</p>
       </section>
       <footer class="commerce-fixed">
+        <VanButton
+          v-if="order.status === 'COMPLETED'"
+          round
+          type="primary"
+          @click="router.push(`/orders/${order.id}/review`)"
+          >去评价</VanButton
+        >
         <VanButton plain round :disabled="busy || loading" @click="load">刷新状态</VanButton
         ><VanButton
           v-if="order.status === 'PENDING_PAYMENT'"
@@ -332,5 +409,26 @@ onUnmounted(() => {
         >
       </footer></template
     >
+    <VanPopup
+      @opened="acknowledgeRebuy"
+      v-model:show="rebuyVisible"
+      position="bottom"
+      round
+      closeable
+      :style="{ maxHeight: '75vh', padding: '24px 18px' }"
+    >
+      <h2>再次购买结果</h2>
+      <p>
+        成功
+        {{ rebuyResults.filter((item) => item.code === 0).length }} 项；价格与库存按当前商品为准
+      </p>
+      <div v-for="item in rebuyResults" :key="item.skuId" class="commerce-card">
+        <strong>{{ item.name }} × {{ item.quantity }}</strong>
+        <p :class="item.code ? 'form-error' : 'commerce-muted'">
+          {{ item.code === 0 ? '已加入购物车' : item.message }}
+        </p>
+      </div>
+      <VanButton round block type="primary" @click="router.push('/cart')">前往购物车</VanButton>
+    </VanPopup>
   </main>
 </template>

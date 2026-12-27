@@ -33,7 +33,14 @@ describe('会员身份状态', () => {
           data:
             config.url === '/auth/csrf'
               ? { token: 'csrf', headerName: 'X-CSRF-TOKEN' }
-              : { id: 'old-member', username: 'member_old', nickname: '原账号' },
+              : {
+                  id: 'old-member',
+                  username: 'member_old',
+                  nickname: '原账号',
+                  memberNo: 'SW0123456789ABCDEF',
+                  avatarUrl: '',
+                  profileVersion: 0,
+                },
           requestId: 'switch-test',
         },
         status: 200,
@@ -62,7 +69,14 @@ describe('会员身份状态', () => {
           data:
             config.url === '/auth/csrf'
               ? { token: 'csrf', headerName: 'X-CSRF-TOKEN' }
-              : { id: '9007199254740993', username: 'member_demo', nickname: '会员' },
+              : {
+                  id: '9007199254740993',
+                  username: 'member_demo',
+                  nickname: '会员',
+                  memberNo: 'SW0123456789ABCDEF',
+                  avatarUrl: '',
+                  profileVersion: 0,
+                },
           requestId: 'member-test',
         },
         status: 200,
@@ -87,7 +101,14 @@ describe('会员身份状态', () => {
           data:
             config.url === '/auth/csrf'
               ? { token: 'csrf', headerName: 'X-CSRF-TOKEN' }
-              : { id: '1', username: 'member_demo', nickname: '会员' },
+              : {
+                  id: '1',
+                  username: 'member_demo',
+                  nickname: '会员',
+                  memberNo: 'SW0123456789ABCDEF',
+                  avatarUrl: '',
+                  profileVersion: 0,
+                },
           requestId: 'member-test',
         },
         status: 200,

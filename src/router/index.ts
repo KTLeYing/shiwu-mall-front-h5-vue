@@ -8,6 +8,48 @@ const router = createRouter({
   },
   routes: [
     {
+      path: '/profile/contact',
+      name: 'member-contact',
+      redirect: { name: 'profile-edit' },
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/notifications',
+      name: 'notifications',
+      component: () => import('@/views/NotificationsView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/profile/edit',
+      name: 'profile-edit',
+      component: () => import('@/views/ProfileEditView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/reviews',
+      name: 'my-reviews',
+      component: () => import('@/views/MyReviewsView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/orders/:orderId/review',
+      name: 'review-submit',
+      component: () => import('@/views/ReviewSubmitView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/favorites',
+      name: 'favorites',
+      component: () => import('@/views/EngagementView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/history',
+      name: 'history',
+      component: () => import('@/views/EngagementView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/coupons',
       name: 'coupons',
       component: () => import('@/views/CouponsView.vue'),

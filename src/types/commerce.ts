@@ -21,6 +21,7 @@ export type AddressInput = Omit<Address, 'id' | 'createTime' | 'updateTime'> & {
  * 购物车显示实时价格和有效性，金额单位为分
  */
 export interface CartItem {
+  skuName?: string
   id: string
   productId: string
   skuId: string
@@ -44,6 +45,7 @@ export interface Cart {
 }
 
 export interface OrderLine {
+  skuName?: string
   id?: string | null
   productId: string
   skuId: string

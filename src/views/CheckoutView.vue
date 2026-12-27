@@ -11,6 +11,7 @@ import {
 import { getCart } from '@/api/cart'
 import { getAddresses } from '@/api/address'
 import { getProduct } from '@/api/product'
+import { productSkus } from '@/utils/product-skus'
 import { createOrder, previewOrder } from '@/api/order'
 import type { CheckoutInput, OrderPreview, Address } from '@/types/commerce'
 import { getRequestErrorMessage } from '@/utils/request'
@@ -114,15 +115,13 @@ async function load() {
     } else if (typeof route.query.productId === 'string') {
       const product = await getProduct(route.query.productId)
       const quantity = Number(route.query.quantity ?? 1)
-      if (
-        !Number.isInteger(quantity) ||
-        quantity < 1 ||
-        quantity > 99 ||
-        product.skuId !== route.query.skuId
-      ) {
+      const selected = productSkus(product).find(
+        (item) => item.id === route.query.skuId && item.status === 1,
+      )
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99 || !selected) {
         throw new Error('购买信息已变化，请返回商品详情重新选择')
       }
-      body.items = [{ skuId: product.skuId, quantity }]
+      body.items = [{ skuId: selected!.id, quantity }]
     } else {
       throw new Error('请选择需要购买的商品')
     }
@@ -299,7 +298,7 @@ onBeforeUnmount(() => {
             <img :src="item.coverUrl" :alt="item.name" class="commerce-image" />
             <div class="commerce-item-content">
               <h3>{{ item.name }}</h3>
-              <p>默认规格 × {{ item.quantity }}</p>
+              <p>{{ item.skuName || '默认规格' }} × {{ item.quantity }}</p>
               <strong class="commerce-price">¥ {{ formatMoney(item.amount) }}</strong>
             </div>
           </div>

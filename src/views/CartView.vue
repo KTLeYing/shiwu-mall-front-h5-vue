@@ -132,7 +132,7 @@ onMounted(load)
         /></RouterLink>
         <div class="commerce-item-content">
           <h3>{{ item.name }}</h3>
-          <span class="commerce-muted">默认规格</span>
+          <span class="commerce-muted">{{ item.skuName || '默认规格' }}</span>
           <p v-if="!item.valid" class="commerce-invalid">{{ item.invalidReason }}</p>
           <button
             v-if="!item.valid && item.stock > 0 && item.quantity > item.stock"

@@ -119,7 +119,7 @@ onMounted(init)
           <img :src="item.coverUrl" :alt="item.name" class="commerce-image" />
           <div class="commerce-item-content">
             <h3>{{ item.name }}</h3>
-            <p>默认规格 × {{ item.quantity }}</p>
+            <p>{{ item.skuName || '默认规格' }} × {{ item.quantity }}</p>
             <strong>¥ {{ formatMoney(item.amount) }}</strong>
           </div>
         </div>

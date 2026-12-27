@@ -16,6 +16,10 @@ export interface ProductImage {
 }
 
 export interface Product {
+  specifications?: ProductSpecification[]
+  skus?: ProductSku[]
+  maxPrice?: number
+  totalStock?: number
   id: string
   categoryId: string
   categoryName: string
@@ -40,6 +44,20 @@ export interface ProductPage {
   total: number
   page: number
   pageSize: number
+}
+export interface ProductSpecification {
+  name: string
+  values: string[]
+}
+export interface ProductSku {
+  id: string
+  name: string
+  specValues: string[]
+  price: number
+  stock: number
+  reservedStock?: number
+  status: number
+  statusDesc?: string
 }
 
 export interface Banner {

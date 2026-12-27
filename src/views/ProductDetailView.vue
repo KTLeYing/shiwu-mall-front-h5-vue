@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, watch, computed, onBeforeUnmount } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   Icon as VanIcon,
@@ -17,7 +17,10 @@ import {
 import { addCart } from '@/api/cart'
 import { useAuthStore } from '@/stores/auth'
 import { getProduct } from '@/api/product'
-import { formatMoney, type Product } from '@/types/product'
+import { formatMoney, type Product, type ProductSku } from '@/types/product'
+import ProductSkuSelector from '@/components/ProductSkuSelector.vue'
+import ProductEngagementBar from '@/components/ProductEngagementBar.vue'
+import ProductReviews from '@/components/ProductReviews.vue'
 import { getRequestErrorMessage } from '@/utils/request'
 
 const route = useRoute()
@@ -26,6 +29,13 @@ const auth = useAuthStore()
 const quantity = ref(1)
 const adding = ref(false)
 const product = ref<Product | null>(null)
+const sku = ref<ProductSku | null>(null)
+const currentPrice = computed(() => sku.value?.price ?? product.value?.price ?? 0)
+const currentStock = computed(() => sku.value?.stock ?? 0)
+function changeSku(value: ProductSku | null) {
+  sku.value = value
+  quantity.value = 1
+}
 const loading = ref(false)
 const errorMessage = ref('')
 let generation = 0
@@ -34,6 +44,7 @@ async function load() {
   loading.value = true
   errorMessage.value = ''
   product.value = null
+  sku.value = null
   quantity.value = 1
   try {
     const result = await getProduct(String(route.params.id))
@@ -62,7 +73,7 @@ function preview(index: number) {
 }
 
 async function addToCart() {
-  if (!product.value || adding.value) {
+  if (!product.value || !sku.value || sku.value.stock < quantity.value || adding.value) {
     return
   }
   if (!auth.authenticated) {
@@ -71,7 +82,7 @@ async function addToCart() {
   }
   adding.value = true
   try {
-    await addCart(product.value.skuId, quantity.value)
+    await addCart(sku.value.id, quantity.value)
     showSuccessToast('已加入购物车')
   } catch (error) {
     showNotify({ type: 'danger', message: getRequestErrorMessage(error) })
@@ -81,14 +92,17 @@ async function addToCart() {
 }
 
 function buyNow() {
-  if (product.value) {
+  if (product.value && sku.value && sku.value.stock >= quantity.value) {
     void router.push({
       path: '/checkout',
-      query: { skuId: product.value.skuId, productId: product.value.id, quantity: quantity.value },
+      query: { skuId: sku.value.id, productId: product.value.id, quantity: quantity.value },
     })
   }
 }
 watch(() => route.params.id, load, { immediate: true })
+onBeforeUnmount(() => {
+  generation++
+})
 </script>
 
 <template>
@@ -138,13 +152,18 @@ watch(() => route.params.id, load, { immediate: true })
             >{{ product.categoryName }} ↗</RouterLink
           >
           <h1>{{ product.name }}</h1>
+          <ProductEngagementBar :product-id="product.id" />
           <p class="detail-subtitle">{{ product.subtitle }}</p>
-          <strong class="detail-price"><small>¥</small> {{ formatMoney(product.price) }}</strong>
+          <strong class="detail-price"><small>¥</small> {{ formatMoney(currentPrice) }}</strong>
+          <ProductSkuSelector :product="product" :disabled="adding" @change="changeSku" />
           <div class="detail-facts">
-            <span>规格 <strong>默认规格</strong></span
+            <span
+              >规格 <strong>{{ sku?.name ?? '请选择规格' }}</strong></span
             ><span
               >库存
-              <strong>{{ product.stock > 0 ? `${product.stock} 件` : '暂时售罄' }}</strong></span
+              <strong>{{
+                !sku ? '请先选择规格' : currentStock > 0 ? `${currentStock} 件` : '暂时售罄'
+              }}</strong></span
             >
           </div>
           <div class="commerce-row" style="margin-top: 24px">
@@ -152,8 +171,8 @@ watch(() => route.params.id, load, { immediate: true })
             ><VanStepper
               v-model="quantity"
               :min="1"
-              :max="Math.max(1, Math.min(99, product.stock))"
-              :disabled="!product.stock || adding"
+              :max="Math.max(1, Math.min(99, currentStock))"
+              :disabled="!currentStock || adding"
               aria-label="购买数量"
             />
           </div>
@@ -162,11 +181,11 @@ watch(() => route.params.id, load, { immediate: true })
               round
               plain
               type="primary"
-              :disabled="!product.stock || adding"
+              :disabled="!currentStock || adding"
               :loading="adding"
               @click="addToCart"
               >加入购物车</VanButton
-            ><VanButton round type="primary" :disabled="!product.stock || adding" @click="buyNow"
+            ><VanButton round type="primary" :disabled="!currentStock || adding" @click="buyNow"
               >立即购买</VanButton
             >
           </div>
@@ -184,6 +203,7 @@ watch(() => route.params.id, load, { immediate: true })
         <h2>关于这件好物</h2>
         <p>{{ product.description }}</p>
       </section>
+      <ProductReviews :product-id="product.id" />
       <div class="detail-bottom">
         <RouterLink to="/products">继续发现日常好物 <span>↗</span></RouterLink>
       </div>

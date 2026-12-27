@@ -1,5 +1,6 @@
 import { request } from '@/utils/request'
 import { parseApiResponse } from '@/utils/api-response'
+import type { ContactInput } from './contact'
 
 /**
  * 定义当前会员资料
@@ -8,6 +9,9 @@ export interface Member {
   id: string
   username: string
   nickname: string
+  memberNo: string
+  avatarUrl: string
+  profileVersion: number
 }
 
 /**
@@ -21,7 +25,7 @@ export interface LoginInput {
 /**
  * 校验会员响应，账号 ID 始终使用字符串
  */
-function isMember(value: unknown): value is Member {
+export function isMember(value: unknown): value is Member {
   return (
     typeof value === 'object' &&
     value !== null &&
@@ -30,7 +34,17 @@ function isMember(value: unknown): value is Member {
     'username' in value &&
     typeof value.username === 'string' &&
     'nickname' in value &&
-    typeof value.nickname === 'string'
+    typeof value.nickname === 'string' &&
+    'memberNo' in value &&
+    typeof value.memberNo === 'string' &&
+    /^SW[0-9A-F]{16}$/.test(value.memberNo) &&
+    'avatarUrl' in value &&
+    typeof value.avatarUrl === 'string' &&
+    (value.avatarUrl === '' ||
+      /^\/api\/h5\/member\/profile\/avatar\?v=\d+$/.test(value.avatarUrl)) &&
+    'profileVersion' in value &&
+    Number.isSafeInteger(value.profileVersion) &&
+    Number(value.profileVersion) >= 0
   )
 }
 
@@ -52,11 +66,13 @@ export async function loginMember(input: LoginInput) {
 /**
  * 注册会员，完成后由用户登录
  */
-export async function registerMember(input: LoginInput & { nickname: string }) {
+export async function registerMember(input: LoginInput & { nickname: string } & ContactInput) {
   await request.post('/auth/register', {
     ...input,
     username: input.username.trim().toLowerCase(),
     nickname: input.nickname.trim(),
+    email: input.email.trim().toLowerCase(),
+    phone: input.phone.trim(),
   })
 }
 

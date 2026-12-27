@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   Button as VanButton,
@@ -11,11 +11,23 @@ import {
 import { registerMember } from '@/api/auth'
 import { getRequestErrorMessage, session } from '@/utils/request'
 import { validPassword, validUsername } from '@/utils/form-validation'
+import MemberContactFields from '@/components/MemberContactFields.vue'
+import { emptyContact, getGenderOptions, type GenderOption } from '@/api/contact'
 
 const router = useRouter()
 const route = useRoute()
 const form = reactive({ username: '', nickname: '', password: '', confirmation: '' })
 const busy = ref(false)
+const contact = ref(emptyContact())
+const genders = ref<GenderOption[]>([])
+async function loadGenders() {
+  try {
+    genders.value = await getGenderOptions()
+  } catch (error) {
+    errorMessage.value = getRequestErrorMessage(error)
+  }
+}
+onMounted(loadGenders)
 const errorMessage = ref('')
 
 /**
@@ -39,6 +51,7 @@ async function submit() {
       username: form.username,
       nickname: form.nickname,
       password: form.password,
+      ...contact.value,
     })
     form.password = ''
     form.confirmation = ''
@@ -69,6 +82,7 @@ async function submit() {
     <VanForm class="auth-form" @submit="submit">
       <VanField
         v-model="form.username"
+        required
         label="用户名"
         name="username"
         placeholder="4—32 位字母、数字或 . _ -"
@@ -78,6 +92,7 @@ async function submit() {
       />
       <VanField
         v-model="form.nickname"
+        required
         label="昵称"
         name="nickname"
         placeholder="怎么称呼你"
@@ -85,8 +100,13 @@ async function submit() {
         :maxlength="32"
         :rules="[{ validator: (value: string) => value.trim().length > 0, message: '请输入昵称' }]"
       />
+      <MemberContactFields v-model="contact" :genders="genders" :disabled="busy" />
+      <VanButton v-if="!genders.length" block plain size="small" @click="loadGenders"
+        >重新加载资料选项</VanButton
+      >
       <VanField
         v-model="form.password"
+        required
         label="密码"
         name="password"
         type="password"
@@ -96,6 +116,7 @@ async function submit() {
       />
       <VanField
         v-model="form.confirmation"
+        required
         label="确认密码"
         name="confirmation"
         type="password"

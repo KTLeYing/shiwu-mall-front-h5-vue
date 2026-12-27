@@ -114,3 +114,32 @@ export function getOrderOptions() {
 export function cancelOrder(id: string) {
   return postData('/order/cancel', { id }, isEmpty)
 }
+
+/**
+ * 按原规格整单加购，网络重试使用相同请求键
+ */
+export interface RebuyItem {
+  skuId: string
+  name: string
+  quantity: number
+  code: number
+  message: string
+}
+
+export function rebuyOrder(id: string, requestKey: string) {
+  return postData(
+    '/order/rebuy',
+    { id, requestKey },
+    (value): value is RebuyItem[] =>
+      Array.isArray(value) &&
+      value.every(
+        (item) =>
+          isObject(item) &&
+          typeof item.skuId === 'string' &&
+          typeof item.name === 'string' &&
+          Number.isInteger(item.quantity) &&
+          typeof item.code === 'number' &&
+          typeof item.message === 'string',
+      ),
+  )
+}

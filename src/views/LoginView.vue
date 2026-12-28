@@ -71,6 +71,7 @@ async function submit() {
         >
       </div>
     </VanForm>
+    <p class="auth-footnote"><RouterLink to="/forgot-password">忘记密码？</RouterLink></p>
     <p class="auth-footnote">
       还没有账号？<RouterLink :to="{ name: 'register', query: { redirect: route.query.redirect } }"
         >立即注册</RouterLink

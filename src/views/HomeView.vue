@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import {
   Icon as VanIcon,
@@ -14,6 +14,7 @@ import { getCategories, getBanners, getProducts } from '@/api/product'
 import { formatMoney, type Category, type Product, type Banner } from '@/types/product'
 import { getRequestErrorMessage } from '@/utils/request'
 import { useAuthStore } from '@/stores/auth'
+import { getTopics, type TopicSummary } from '@/api/topic'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -21,6 +22,24 @@ const searchQuery = ref('')
 const categories = ref<Category[]>([])
 const products = ref<Product[]>([])
 const banners = ref<Banner[]>([])
+const topics = ref<TopicSummary[]>([])
+const topicError = ref('')
+let topicsGeneration = 0,
+  alive = true
+async function loadTopics() {
+  const current = ++topicsGeneration
+  topicError.value = ''
+  try {
+    const data = await getTopics()
+    if (alive && current === topicsGeneration) {
+      topics.value = data
+    }
+  } catch (error) {
+    if (alive && current === topicsGeneration) {
+      topicError.value = getRequestErrorMessage(error)
+    }
+  }
+}
 const loading = ref(true)
 const errorMessage = ref('')
 const activeSlide = ref(0)
@@ -49,7 +68,7 @@ function browse(categoryId = '') {
 }
 function search() {
   void router.push({
-    path: '/products',
+    path: '/search',
     query: searchQuery.value.trim() ? { keyword: searchQuery.value.trim() } : {},
   })
 }
@@ -58,7 +77,14 @@ function openBanner(banner: Banner) {
     void router.push(`/products/${banner.productId}`)
   }
 }
-onMounted(load)
+onMounted(() => {
+  void load()
+  void loadTopics()
+})
+onBeforeUnmount(() => {
+  alive = false
+  topicsGeneration++
+})
 </script>
 
 <template>
@@ -81,6 +107,7 @@ onMounted(load)
         maxlength="128"
         placeholder="搜索一件，让生活更好的小物"
         aria-label="搜索商品"
+        @focus="router.push('/search')"
       /><button type="submit">搜索 ↗</button>
     </form>
     <nav class="store-tabs" aria-label="商品分类">
@@ -161,6 +188,37 @@ onMounted(load)
         ><small>探索日常 ↗</small>
       </button>
     </section>
+    <section v-if="topics.length || topicError" class="products-section" aria-label="好物专题">
+      <div class="section-heading">
+        <div>
+          <span class="section-eyebrow">THE SHIWU EDIT</span>
+          <h2>一期一会的好物<span>专题精选</span></h2>
+        </div>
+      </div>
+      <p v-if="topicError" class="topic-error" role="alert">
+        {{ topicError }} <button class="quiet-link" @click="loadTopics">重试</button>
+      </p>
+      <div v-else class="home-topic-grid">
+        <RouterLink
+          v-for="topic in topics"
+          :key="topic.id"
+          :to="`/topics/${topic.id}`"
+          class="home-topic-card"
+          ><div class="home-topic-cover">
+            <VanImage
+              :src="topic.imageUrl"
+              :alt="topic.title"
+              fit="cover"
+              width="100%"
+              height="100%"
+              ><template #error>专题图片暂缺</template></VanImage
+            >
+          </div>
+          <h3>{{ topic.title }} <span>↗</span></h3>
+          <p>{{ topic.description }}</p></RouterLink
+        >
+      </div>
+    </section>
     <section id="selected-products" class="products-section">
       <div class="section-heading">
         <div>
@@ -236,6 +294,52 @@ onMounted(load)
   </main>
 </template>
 <style scoped>
+.home-topic-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.home-topic-card {
+  min-width: 0;
+  color: #334b33;
+  text-decoration: none;
+}
+.home-topic-cover {
+  aspect-ratio: 1.6;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #edf1e7;
+}
+.home-topic-card h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font:
+    22px SimSun,
+    serif;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.home-topic-card p {
+  color: #7b8875;
+  font-size: 13px;
+  line-height: 1.8;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.topic-error {
+  color: #b23f43;
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .home-topic-grid {
+    grid-template-columns: 1fr;
+  }
+}
 .storefront {
   --store-ink: #263e32;
   --store-line: #e9e9df;

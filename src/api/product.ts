@@ -5,7 +5,7 @@ import type { Category, Product, ProductPage, ProductFilters, Banner } from '@/t
 /**
  * 校验商品列表项的必要字段
  */
-function isProduct(value: unknown): value is Product {
+export function isProduct(value: unknown): value is Product {
   return (
     typeof value === 'object' &&
     value !== null &&

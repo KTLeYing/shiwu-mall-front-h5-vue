@@ -126,6 +126,9 @@ onMounted(async () => {
       <h1>每一件，都有喜欢的理由。</h1>
       <p>在日常里，发现刚刚好的小美好。</p>
     </section>
+    <RouterLink class="reset-link" to="/search" style="margin: 0 24px"
+      >搜索建议 / 最近搜索</RouterLink
+    >
     <form class="catalog-filters" @submit.prevent="search">
       <div class="search-field">
         <VanIcon name="search" /><input
@@ -203,8 +206,7 @@ onMounted(async () => {
     </div>
     <div v-else-if="products.length" class="catalog-more">
       <button v-if="products.length < total" :disabled="loading" @click="load(true)">
-        {{ loading ? '加载中…' : '加载更多好物 ↓' }}</button
-      ><span v-else>已经逛完全部好物了</span>
+        {{ loading ? '加载中…' : '加载更多好物 ↓' }}</button><span v-else>已经逛完全部好物了</span>
     </div>
     <footer class="catalog-foot">拾物 SHIWU · 与日常相处</footer>
   </main>

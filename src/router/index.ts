@@ -7,6 +7,19 @@ const router = createRouter({
     return savedPosition ?? (to.path === from.path ? undefined : { top: 0 })
   },
   routes: [
+    { path: '/topics/:id', name: 'topic', component: () => import('@/views/TopicView.vue') },
+    { path: '/search', name: 'search', component: () => import('@/views/SearchView.vue') },
+    {
+      path: '/profile/security',
+      name: 'member-security',
+      component: () => import('@/views/SecurityView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/forgot-password',
+      name: 'forgot-password',
+      component: () => import('@/views/ForgotPasswordView.vue'),
+    },
     {
       path: '/profile/contact',
       name: 'member-contact',

@@ -124,5 +124,6 @@ export const useAuthStore = defineStore('member-auth', () => {
     logout,
     applyProfile,
     refreshProfile,
+    clearSession: clear,
   }
 })

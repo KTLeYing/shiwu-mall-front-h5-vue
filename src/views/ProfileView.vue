@@ -80,6 +80,7 @@ async function logout() {
       <VanCell title="用户名" :value="auth.user?.username" />
       <VanCell title="会员编号" :value="auth.user?.memberNo" />
       <VanCell title="编辑个人资料" icon="edit" is-link to="/profile/edit" />
+      <VanCell title="账号安全" icon="shield-o" is-link to="/profile/security" />
       <VanCell
         title="消息中心"
         icon="envelop-o"
